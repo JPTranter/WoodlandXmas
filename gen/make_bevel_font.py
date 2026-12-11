@@ -17,7 +17,7 @@ import argparse
 import os
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 from PIL.Image import Resampling
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -87,13 +87,16 @@ def gradient_fill(mask, stops, texture=None):
     return Image.fromarray(out, "RGBA")
 
 
-def bevel(mask, spec, dark):
-    """1 px specular rim on the top-left edges, 1 px dark rim on the bottom-right edges."""
+def bevel(mask, spec, dark, px=1):
+    """A `px`-wide specular rim on the top-left edges and the same on the bottom-right."""
     m = np.array(mask) > 128
-    m_down_right = np.zeros_like(m)
-    m_down_right[:-1, :-1] = m[1:, 1:]          # the glyph shifted up-left
-    m_up_left = np.zeros_like(m)
-    m_up_left[1:, 1:] = m[:-1, :-1]             # shifted down-right
+    m_down_right = m.copy()
+    m_up_left = m.copy()
+    for k in range(1, px + 1):
+        d = np.zeros_like(m); d[:-k, :-k] = m[k:, k:]
+        u = np.zeros_like(m); u[k:, k:] = m[:-k, :-k]
+        m_down_right &= d
+        m_up_left &= u
     light = m & ~m_down_right                   # edge whose inner neighbour is missing: top-left
     darkr = m & ~m_up_left                      # bottom-right edge
     h, w = m.shape
@@ -103,6 +106,26 @@ def bevel(mask, spec, dark):
     al = np.zeros((h, w), np.uint8)
     al[light | darkr] = 255
     return Image.fromarray(np.dstack([rgb, al]), "RGBA")
+
+
+def emboss_shade(mask, fill_rgb, spec, dark, k=0.55, radius=0.8):
+    """Directional shade from the glyph's own height field: soft, and it cannot hollow thin strokes.
+
+    A hard 1 px rim covers ~60 % of a 5 px stroke, which is why a rim-based bevel turned small text into
+    outlines. This shades the FILL instead, using the blurred mask's gradient, so the interior stays the
+    fill colour and the light falls only where the surface turns.
+    """
+    h = np.array(mask.filter(ImageFilter.GaussianBlur(radius)), np.float32) / 255.0
+    gy, gx = np.gradient(h)
+    lam = -(gx + gy) / np.sqrt(2.0)          # light from the top-left
+    lam = np.clip(lam * k * 6.0, -1.0, 1.0)
+    base = np.array(fill_rgb.convert("RGB"), np.float32)
+    spec_a = np.clip(lam, 0, 1)[..., None]
+    dark_a = np.clip(-lam, 0, 1)[..., None]
+    out = base + (np.array(spec, np.float32) - base) * spec_a * 0.55                + (np.array(dark, np.float32) - base) * dark_a * 0.55
+    out = np.clip(out, 0, 255).astype(np.uint8)
+    al = np.array(fill_rgb.getchannel("A"))
+    return Image.fromarray(np.dstack([out, al]), "RGBA")
 
 
 def soft_shadow(mask, colour, alpha, dx, dy, blur):
@@ -117,6 +140,12 @@ def soft_shadow(mask, colour, alpha, dx, dy, blur):
 
 def compose(text, font, opts):
     mask = mask_of(text, font)
+    if opts.get("mask_dilate"):
+        dil = int(opts["mask_dilate"])
+        # the mask is cropped tight, so a filter cannot grow past the crop: pad, filter, re-crop
+        pad = 2 * dil + 2
+        grow = ImageOps.expand(mask, border=pad, fill=0).filter(ImageFilter.MaxFilter(2 * dil + 1))
+        mask = grow.crop(grow.getbbox())
     w, h = mask.width + 16, mask.height + 16
     canvas = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     if opts["shadow_alpha"]:
@@ -129,8 +158,11 @@ def compose(text, font, opts):
     stops.append((1.0, opts["bottom"]))
     fill = gradient_fill(mask, stops, opts.get("texture"))
     canvas.alpha_composite(fill, (8, 8))
-    if opts["bevel"]:
-        bv = bevel(mask, opts["spec"], opts["dark"])
+    if opts.get("emboss"):
+        shaded = emboss_shade(mask, fill, opts["spec"], opts["dark"], opts.get("emboss_k", 0.55))
+        canvas.alpha_composite(shaded, (8, 8))
+    elif opts["bevel"]:
+        bv = bevel(mask, opts["spec"], opts["dark"], opts.get("bevel_px", 1))
         canvas.alpha_composite(bv, (8, 8))
     return canvas
 
