@@ -7,13 +7,17 @@
       name="@Strings.AppName"
       type="watchface"
       minApiLevel="5.0.0"
-      version="0.1.2">
+      version="0.1.3">
     <iq:products>
       <iq:product id="venusq2"/>
       <iq:product id="venusq2m"/>
     </iq:products>
     <iq:permissions>
       <iq:uses-permission id="UserProfile"/>
+      <!-- SensorHistory only: the SDK REJECTS 'Sensor' for app type watchface unless Background is also
+           selected, and a watch face cannot take Background. So Activity.getActivityInfo().currentHeartRate
+           is not a legal source here - the newest sample from SensorHistory is. -->
+      <iq:uses-permission id="SensorHistory"/>
       <iq:uses-permission id="Positioning"/>
       <iq:uses-permission id="ComplicationSubscriber"/>
     </iq:permissions>

@@ -13,6 +13,7 @@ using Toybox.UserProfile;
 using Toybox.Position;
 using Toybox.Weather;
 using Toybox.Complications;
+using Toybox.SensorHistory;
 using Toybox.Math;
 using Toybox.Lang;
 
@@ -39,9 +40,7 @@ module XData {
         }
         var g = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
 
-        var hrv = 0;
-        var act = Activity.getActivityInfo();
-        if (act != null && act.currentHeartRate != null) { hrv = act.currentHeartRate; }
+        var hrv = heartRate();
 
         var steps = 0;
         var dist = 0;
@@ -123,6 +122,32 @@ module XData {
             "unread" => hasMessage(),
             "imperial" => (settings.distanceUnits == System.UNIT_STATUTE)
         };
+    }
+
+    // Live heart rate, from the two places a watch face can find it. Activity.getActivityInfo() gives null
+    // when the sensor is not streaming (very common on a face between activities), which printed 0 bpm on a
+    // wrist that was being worn; the history's newest sample covers that gap. Both need the Sensor and
+    // SensorHistory permissions, which the manifest now declares.
+    function heartRate() as Lang.Number {
+        try {
+            var act = Activity.getActivityInfo();
+            if (act != null && act.currentHeartRate != null) {
+                return act.currentHeartRate as Lang.Number;
+            }
+        } catch (e) {
+        }
+        try {
+            var it = SensorHistory.getHeartRateHistory(null);
+            if (it != null) {
+                var sample = it.next();
+                // a SensorSample carries its reading in `data`, not a per-sensor field name
+                if (sample != null && sample.data != null) {
+                    return (sample.data as Lang.Number);
+                }
+            }
+        } catch (e) {
+        }
+        return 0;
     }
 
     // System.Stats.battery is a FLOAT on this generation of firmware, and the battery glyph atlas has no
