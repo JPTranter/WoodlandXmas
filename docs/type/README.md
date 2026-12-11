@@ -110,3 +110,29 @@ work.
 
 Still under the floor and untouched because they were not on the list: `99.9` (19), `21.0` (18), `06:12` and
 `18:47` (18), and the units (`bpm` 18, `km` 14, `°C` 15).
+
+## Size as a RATIO of the panel, and centred — 2026-12-11
+
+An absolute 26 px floor was the wrong instrument: 26 px is a different proportion at every row, so it upscaled
+the small runs and, combined with left alignment, pushed them off their centres. Size is now taken from the
+design's own ratio of panel height, and every run is centred on the design's ink box, both axes.
+
+| reading | design, % of 360 | applied | note |
+|---|---|---|---|
+| clock | 18.33 % | 18.61 % | |
+| heart rate | 7.22 % | 7.22 % | |
+| steps | 6.67 % | 6.67 % | |
+| date | 5.83 % | 6.11 % | |
+| distance | 5.28 % | 5.28 % | |
+| temperature, sun times | 5.00 % | 5.00 % | |
+| units `bpm` / `km` / `°C` | 5.00 / 3.89 / 4.17 % | same | a unit is not a reading |
+| **battery** | **3.89 %** | **5.00 %** | the one deliberate uplift: it was the only reading below the body |
+
+Centre error, measured in tight windows: **−0.5 to 0 px** horizontally and vertically on every run (`140`
+−0.5/−0.5, `99.9` 0/−0.5, `21.0` −0.5/0, `45,678` 0/−0.5).
+
+The −5 px vertical error every run had before this was the placement using the glyph's composite height —
+shadow included — as if it were ink. The bright ink box is now carried out of the renderer separately.
+
+Composite against the design: mean Δ **22.1 / 255** (19.6 when every reading was at the design's own size; the
+difference is the battery uplift).

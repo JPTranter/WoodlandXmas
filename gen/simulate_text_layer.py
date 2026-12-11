@@ -25,24 +25,25 @@ FONT = r"C:\Users\jptra\Projects\VenuSq2Readouts\gen\fonts-src\Urbanist.ttf"
 # ONE RUN PER STRING, as the face draws them. The design's bright-ink box is the anchor and every READING is
 # held at the 26 px floor even where the design set it smaller (80 %, the date, the sun times). Units keep the
 # design's size: a unit is not a reading.
-# The user's list, item by item: the battery and the date go up to the 26 px floor, the sun times are drawn as
-# ONE string each, the steps run is left-aligned so a wider run grows to the RIGHT of the design's box instead of
-# drifting, and every other reading keeps the size the design set (they are still under the floor and are on the
-# Layout.mc list, not this render's).
+# SIZE IS A RATIO OF PANEL HEIGHT, taken from the design itself, not a fixed px floor. The body of the design's
+# readings sits at 5.0-7.2 % of 360; the clock is 18.3 %; the units 3.9-5.0 %. Only `80%` was an outlier at
+# 3.9 %, so it is lifted to the 5.0 % norm. Every run is CENTRED on the design's own ink box, both axes, so a
+# wider string grows symmetrically instead of drifting to one side.
+PANEL_H = 360.0
 RUNS = [
-    # label, string, design ink box (x0, y0, x1, y1), target ink height
-    ("battery",   "80%",      (253, 35, 289, 48),   26),
-    ("date",      "Wed 31",   (113, 59, 202, 79),   26),
-    ("clock",     "23:59",    (48, 101, 270, 166),  66),
-    ("hr",        "140",      (45, 193, 101, 218),  26),
-    ("hr-unit",   "bpm",      (109, 205, 145, 222), 18),
-    ("steps",     "45,678",   (43, 244, 122, 267),  24),
-    ("dist",      "99.9",     (195, 244, 245, 262), 19),
-    ("dist-unit", "km",       (254, 249, 277, 262), 14),
-    ("temp",      "21.0",     (124, 281, 170, 298), 18),
-    ("temp-unit", "°C",  (178, 284, 196, 298), 15),
-    ("rise",      "06:12",    (41, 306, 104, 323),  18),
-    ("set",       "18:47",    (216, 306, 278, 323), 18),
+    # label, string, design ink box (x0, y0, x1, y1), ink height as % of panel height
+    ("battery",   "80%",      (253, 35, 289, 48),   5.00),
+    ("date",      "Wed 31",   (113, 59, 202, 79),   5.83),
+    ("clock",     "23:59",    (48, 101, 270, 166),  18.33),
+    ("hr",        "140",      (45, 193, 101, 218),  7.22),
+    ("hr-unit",   "bpm",      (109, 205, 145, 222), 5.00),
+    ("steps",     "45,678",   (43, 244, 122, 267),  6.67),
+    ("dist",      "99.9",     (195, 244, 245, 262), 5.28),
+    ("dist-unit", "km",       (254, 249, 277, 262), 3.89),
+    ("temp",      "21.0",     (124, 281, 170, 298), 5.00),
+    ("temp-unit", "°C",  (178, 284, 196, 298), 4.17),
+    ("rise",      "06:12",    (41, 306, 104, 323),  5.00),
+    ("set",       "18:47",    (216, 306, 278, 323), 5.00),
 ]
 
 OPTS = dict(top=M.hex_rgb("#E1C48D"), mid=M.hex_rgb("#E9CC96"), bottom=M.hex_rgb("#B29055"),
@@ -88,15 +89,15 @@ def render_at(string, box_h, opts, tol=1, fit=True):
             arr = np.array(c)
             ys, xs = np.where(arr[..., 3] > 8)
             c = c.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
-            bx0, by0, _, _ = bright_box(c)
-            return c, bx0, by0
+            bx0, by0, bx1, by1 = bright_box(c)
+            return c, bx0, by0, bx1 - bx0 + 1, by1 - by0 + 1
         font = M.load_font(FONT, ink_h, inst)
         c = M.compose(string, font, opts)
         arr = np.array(c)
         ys, xs = np.where(arr[..., 3] > 8)
         box = c.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
         bx0, by0, bx1, by1 = bright_box(box)
-        best = (box, bx0, by0)
+        best = (box, bx0, by0, bx1 - bx0 + 1, by1 - by0 + 1)
         d = (by1 - by0 + 1) - box_h
         if abs(d) <= tol:
             break
@@ -124,14 +125,14 @@ def main():
 
     layer = Image.new("RGBA", (320, 360), (0, 0, 0, 0))
     rows = []
-    for label, s, (x0, y0, x1, y1), target_h in RUNS:
+    for label, s, (x0, y0, x1, y1), pct in RUNS:
         ink = design_ink(x0, y0, x1, y1)
         if ink is None:
             ix0, iy0, iw, ih = x0, y0, x1 - x0 + 1, y1 - y0 + 1
         else:
             ix0, iy0, iw, ih = ink
 
-        ih = target_h
+        ih = max(6, int(round(pct * PANEL_H / 100.0)))
         opts = dict(OPTS)
         opts["emboss"] = True
         opts["emboss_k"] = 0.35
@@ -143,13 +144,14 @@ def main():
             opts["mask_dilate"] = RUN_DILATE[label]
         if label in RUN_DIL:
             opts["mask_dilate"] = RUN_DIL[label]
-        glyphs, gdx, gdy = render_at(s, ih, opts, fit=label not in NO_FIT)
+        glyphs, gdx, gdy, gwide, ghigh = render_at(s, ih, opts, fit=label not in NO_FIT)
         # a scaled run is centred in its own box
         # centre on the design's ink centre, sit the ink bottom on the design's ink bottom
-        gw = glyphs.width - gdx
-        gh = glyphs.height - gdy
-        px = ix0                      # left-aligned: a wider run grows right, never drifts
-        py = iy0 + ih - gh            # ink bottom on the design's ink bottom
+        gw = gwide      # the BRIGHT ink, not the composite: the shadow is not ink
+        gh = ghigh
+        # CENTRED on the design's ink box, both axes: a wider string grows out from the same centre
+        px = ix0 + (iw - gw) // 2
+        py = iy0 + (ih - gh) // 2
         layer.alpha_composite(glyphs, (max(px - gdx, 0), max(py - gdy, 0)))
         rows.append((label, s, (ix0, iy0, ix0 + iw - 1, iy0 + ih - 1), glyphs.width - gdx, glyphs.height - gdy))
 
