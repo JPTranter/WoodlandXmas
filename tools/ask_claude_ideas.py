@@ -70,6 +70,9 @@ def main():
     ap.add_argument("--model", default="anthropic/claude-opus-5.5")
     ap.add_argument("--max-tokens", type=int, default=16000)
     ap.add_argument("--effort", default="low")
+    # accepted for compatibility with how the request is phrased ("give me five ideas"); the count is
+    # fixed in the prompt. An unknown flag aborted the whole run once, so the spelling is tolerated.
+    ap.add_argument("--n", type=int, default=5, help="accepted and ignored: the prompt asks for 5")
     a = ap.parse_args()
 
     problem = open(a.problem, encoding="utf-8", errors="replace").read()
