@@ -25,11 +25,12 @@ module XAccents {
     const CIRCLE_R = 135;
     const ANG0 = -122;
     const ANG1 = -58;
-    const MARK_R = 4;
+    const MARK_R = 5;
+    const MARK_RING = 0x2E1B0A;
     const LINE_LIT = 0xC9AE85;
     const LINE_DIM = 0x9F7F56;
     const LINE_R = 2;
-    const MARK_COLOUR = 0xCEB07D;
+    const MARK_COLOUR = 0xEBD2A0;
     const CAP_X = 165;
     const CAP_Y = 189;
     const CAP_PITCH = 23;

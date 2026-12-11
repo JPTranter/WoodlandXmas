@@ -106,8 +106,17 @@ def main():
     # the disc's colour is what the runtime marker is painted with
     disc_px = a[disc_rows[0] : disc_rows[-1] + 1, d_lo : d_hi + 1]
     disc_op = disc_px[disc_px[..., 3] > 200][:, :3]
-    mark_rgb = tuple(int(v) for v in disc_op.mean(0))
-    mark_r = max(3, int(round((d_hi - d_lo + 1) / 2.0)))
+    # the marker must READ against the mid line it travels on, and the mean of the disc is only a few units
+    # brighter than the line - which drew an invisible dot on the wrist. Take the disc's brightest half for
+    # the fill, and the rail's darkest ink for a 1 px ring.
+    lum = disc_op @ np.array([299, 587, 114]) / 1000.0
+    bright_half = disc_op[lum >= np.median(lum)]
+    mark_rgb = tuple(int(v) for v in bright_half.mean(0))
+    rail_rgb = clean[ink][:, :3]
+    rail_lum = rail_rgb @ np.array([299, 587, 114]) / 1000.0
+    ring_rgb = tuple(int(v) for v in rail_rgb[rail_lum <= np.percentile(rail_lum, 5)].mean(0))
+    # the artwork's marker is about a twelfth of the rail's width, measured on its own disc
+    mark_r = max(4, int(round((d_hi - d_lo + 1) / 2.0)))
 
     # fit the rail's centreline (the mid line) so the marker can travel along it
     pen_pts = []
@@ -218,7 +227,8 @@ def main():
         "    const CIRCLE_R = %d;" % round(cr * (sx + sy) / 2.0),
         "    const ANG0 = %d;" % round(ang0),
         "    const ANG1 = %d;" % round(ang1),
-        "    const MARK_R = %d;" % max(3, int(round(mark_r * (sx + sy) / 2.0))),
+        "    const MARK_R = %d;" % max(5, int(round(mark_r * (sx + sy) / 2.0))),
+        "    const MARK_RING = 0x%02X%02X%02X;" % ring_rgb,
         "    const LINE_LIT = 0x%02X%02X%02X;" % line_lit,
         "    const LINE_DIM = 0x%02X%02X%02X;" % line_dim,
         "    const LINE_R = 2;",

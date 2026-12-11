@@ -106,10 +106,14 @@ class XmasView extends WatchUi.WatchFace {
         }
         var ang = XAccents.ANG0 + frac * (XAccents.ANG1 - XAccents.ANG0);
         var rad = ang * (3.14159265 / 180.0);
+        // A filled disc in the artwork's own marker colour is barely brighter than the mid line it sits on,
+        // so on the wrist it read as a gap in the line rather than a marker. Ring it in the rail's darkest ink.
+        var mx = XAccents.ARC_X + XAccents.CIRCLE_CX + Math.round(XAccents.CIRCLE_R * Math.cos(rad));
+        var my = XAccents.ARC_Y + XAccents.CIRCLE_CY + Math.round(XAccents.CIRCLE_R * Math.sin(rad));
+        dc.setColor(XAccents.MARK_RING, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(mx, my, XAccents.MARK_R + 1);
         dc.setColor(XAccents.MARK_COLOUR, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(XAccents.ARC_X + XAccents.CIRCLE_CX + XAccents.CIRCLE_R * Math.cos(rad),
-                      XAccents.ARC_Y + XAccents.CIRCLE_CY + XAccents.CIRCLE_R * Math.sin(rad),
-                      XAccents.MARK_R);
+        dc.fillCircle(mx, my, XAccents.MARK_R);
         for (var c = 0; c < 5; c++) {
             var bmp = (c < (v["zone"] as Lang.Number)) ? mCapLit[c] : mCapOff[c];
             dc.drawBitmap(XAccents.CAP_X + c * XAccents.CAP_PITCH, XAccents.CAP_Y, bmp);
