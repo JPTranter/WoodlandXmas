@@ -6,7 +6,7 @@
 # The Venu Sq 2 usually appears under "This PC" as a device with an "Internal Storage" volume,
 # not as a lettered drive, so this path is the one that matters on Windows.
 
-param([switch]$Check, [string]$Prg = 'release\LcdReadouts.prg', [string]$Name = '')
+param([switch]$Check, [string]$Prg = 'release\WoodlandXmas.prg', [string]$Name = '')
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
