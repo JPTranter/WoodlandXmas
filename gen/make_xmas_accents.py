@@ -81,14 +81,17 @@ def main():
     # frozen where the marker used to be, which reads as a colour step in the middle of the rail. The
     # view redraws the line, so both tones are measured here and the boundary is placed at the reading.
     mid_mask = np.zeros_like(ink)
+    tick_mask = np.zeros_like(ink)
     for xm in range(clean.shape[1]):
         ysm = np.where(clean[:, xm, 3] > 40)[0]
         if len(ysm) < 3:
             continue
         tm, bm = ysm.min(), ysm.max()
-        for ym in range(tm + 3, bm - 2):
-            if clean[ym, xm, 3] > 40:
-                mid_mask[ym, xm] = True
+        inner = [ym for ym in range(tm + 3, bm - 2) if clean[ym, xm, 3] > 40]
+        if not inner:
+            continue
+        for ym in inner:
+            mid_mask[ym, xm] = True
     disc_mid_x = int(round((d_lo + d_hi) / 2.0))
     xs_mid = np.arange(clean.shape[1])[None, :]
     lit_px = clean[mid_mask & (xs_mid < disc_mid_x)][:, :3]
@@ -97,6 +100,10 @@ def main():
     line_dim = tuple(int(v) for v in dim_px.mean(0)) if len(dim_px) else (186, 157, 114)
     print("mid line: lit %s (%d px), dim %s (%d px), boundary at x %d"
           % (line_lit, len(lit_px), line_dim, len(dim_px), disc_mid_x))
+
+    # A single, uniform line tone in the BITMAP: the frozen lit/dim boundary is what showed as a colour
+    # step, so the bitmap now carries the EMPTY state only and the view paints the travelled part.
+    # Ticks keep the artwork's own pixels.
 
     # the disc's colour is what the runtime marker is painted with
     disc_px = a[disc_rows[0]:disc_rows[-1] + 1, d_lo:d_hi + 1]
@@ -125,6 +132,17 @@ def main():
     resid = np.abs(np.hypot(P[:, 0] - ccx, P[:, 1] - ccy) - cr)
     print("rail fit: centre (%.1f, %.1f) R %.1f, %.1f..%.1f deg, residual mean %.2f max %.2f px"
           % (ccx, ccy, cr, ang0, ang1, resid.mean(), resid.max()))
+
+    # Uniform line tone, ticks untouched: the line is whatever lies within 2 px of the FITTED centreline,
+    # a tick is what reaches beyond it. The artwork's own lit/dim boundary is removed here - it sat where
+    # its marker was drawn, and the view now paints the travelled part at the reading.
+    for xm in range(clean.shape[1]):
+        if abs(xm - ccx) > cr:
+            continue
+        y_fit = ccy - np.sqrt(max(0.0, cr * cr - (xm - ccx) ** 2))
+        for ym in range(max(0, int(y_fit) - 2), min(clean.shape[0], int(y_fit) + 3)):
+            if clean[ym, xm, 3] > 40:
+                clean[ym, xm, :3] = line_dim
 
     # 10 % smaller (the user's instruction), scaled about the rail's own centre so it stays put
     SHRINK = 0.9

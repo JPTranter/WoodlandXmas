@@ -74,18 +74,27 @@ class XmasView extends WatchUi.WatchFace {
         var pct = DevData.BATTERY;
         if (pct < 0) { pct = 0; }
         if (pct > 100) { pct = 100; }
-        // The mid line is redrawn along the fitted arc, attenuated AT the marker: lit up to the reading,
-        // dim after it. The artwork's own line carried that boundary frozen where its marker sat, which
-        // showed as a colour step in the middle of an otherwise empty rail.
+        // Only the TRAVELLED part is painted - as 1 px SEGMENTS along the fitted arc, not fat dots and not
+        // isolated pixels: a dot thickens the artwork's line and isolated pixels leave it stippled, so the
+        // rail's own line and ticks stay visible beyond the marker.
         var frac = pct / 100.0;
-        var steps = 140;
-        for (var i = 0; i <= steps; i++) {
-            var t = i / steps.toDouble();
-            var a2 = (XAccents.ANG0 + t * (XAccents.ANG1 - XAccents.ANG0)) * (3.14159265 / 180.0);
-            dc.setColor(t <= frac ? XAccents.LINE_LIT : XAccents.LINE_DIM, Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(XAccents.ARC_X + XAccents.CIRCLE_CX + XAccents.CIRCLE_R * Math.cos(a2),
-                          XAccents.ARC_Y + XAccents.CIRCLE_CY + XAccents.CIRCLE_R * Math.sin(a2),
-                          XAccents.LINE_R);
+        if (frac > 0.0) {
+            var steps = 64;
+            dc.setColor(XAccents.LINE_LIT, Graphics.COLOR_TRANSPARENT);
+            var px = XAccents.ARC_X + XAccents.CIRCLE_CX + XAccents.CIRCLE_R;
+            var py = XAccents.ARC_Y + XAccents.CIRCLE_CY;
+            for (var i = 1; i <= steps; i++) {
+                var t = i / steps.toDouble();
+                if (t > frac) {
+                    break;
+                }
+                var a2 = (XAccents.ANG0 + t * (XAccents.ANG1 - XAccents.ANG0)) * (3.14159265 / 180.0);
+                var nx = XAccents.ARC_X + XAccents.CIRCLE_CX + Math.round(XAccents.CIRCLE_R * Math.cos(a2));
+                var ny = XAccents.ARC_Y + XAccents.CIRCLE_CY + Math.round(XAccents.CIRCLE_R * Math.sin(a2));
+                dc.drawLine(px, py, nx, ny);
+                px = nx;
+                py = ny;
+            }
         }
         var ang = XAccents.ANG0 + frac * (XAccents.ANG1 - XAccents.ANG0);
         var rad = ang * (3.14159265 / 180.0);
