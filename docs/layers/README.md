@@ -47,3 +47,46 @@ one call. The plate was checked and does **not** carry the marks, so nothing was
 The 1824 × 2264 masters (11.7 MB + 8.2 + 7.4 + 7.6 + 8.4 MB) stay in
 `VenuSq2Readouts/out/face2_layers/` — 43 MB is not worth versioning. Only the 1× panel crops are committed
 here, because 1× is the scale Connect IQ draws at and the scale the face will use.
+
+## The icon layer DOUBLE-DRAWS five of its seven marks — measured 2026-12-11
+
+Compositing all seven derived marks over the plate puts a larger, shifted copy on top of marks the plate
+already has, and those copies collide with the values (`♥40 bpm`, `👣5,678`, a thermometer on `21.0`, sun
+marks on `06:12` and `18:47`).
+
+Proof, design against the plate alone in a text-free window around each mark:
+
+| mark | design vs plate, max diff | verdict |
+|---|---|---|
+| heart | 12.0 / 255 | already printed in the wood |
+| footprints | 7.0 | already in the wood |
+| sun-up | 17.0 | already in the wood |
+| sun-down | 20.3 | already in the wood |
+| thermometer | 12.7 | already in the wood |
+| battery | 94.0 | partly missing |
+| envelope | 139.7 | **missing — the only mark the icon layer must supply** |
+
+Cause: the plate brief asked for "the face with every readout erased and the wood and its ornament left
+intact", and the printed marks ARE ornament — so they stayed. The separate icons call then re-emitted them at
+its own positions and sizes.
+
+Rule: **the icon layer is only for marks the plate does NOT carry.** Composite plate + chrome + accents + text
+plus the envelope alone; adding the whole icon layer scores mean Δ 17.9/255 and looks wrong, envelope-only
+scores 17.5 and looks right (`icons_double_draw.png`, panels: design / all seven / envelope only).
+
+## No font matches the design's advances
+
+The design's type was drawn, not typeset. Width at the design's own ink height, best-fit candidates:
+
+| | `1` | `31` | `Wed` | `45,678` | `99.9` | `18:47` | `140` | `bpm` | `80%` | Σ abs err |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **design** | **13** | **28** | **56** | **82** | **52** | **64** | **59** | **38** | **39** | — |
+| Urbanist Medium | 7 | 22 | 67 | 102 | 51 | 66 | 55 | 57 | 40 | 70 |
+| Urbanist SemiBold | 9 | 23 | 68 | 105 | 53 | 67 | 59 | 59 | 41 | 71 |
+| Roboto Regular | 12 | 31 | 67 | 106 | 59 | 74 | 67 | 54 | 42 | 83 |
+| Roboto Medium | 12 | 31 | 68 | 106 | 61 | 77 | 68 | 55 | 44 | 93 |
+| Montserrat Medium | 11 | 28 | 79 | 118 | 63 | 73 | 68 | 64 | 46 | 123 |
+
+Short strings want a WIDER face and long strings a NARROWER one, so no single face (and no uniform x-scale)
+fits: the design's tracking is irregular. Urbanist Medium is the closest overall and is already the project's
+`AP_SANS`; what remains is letterform, not measurement.
