@@ -141,7 +141,37 @@ That render is the release build in the simulator: `07:02`, `Sat 12`, 0 bpm, 0 s
 the zeros are the simulator having no sensors. Sunrise and sunset are blank here for the same reason: no
 location, no sun times. On the watch they fill from the phone's position.
 
-## 9. The face
+## 9. Every English region, not just mine
+
+The face was built for one wrist and then audited against every English-speaking region, which found four
+defects that a British or American user would each report in one day:
+
+- **The temperature was converted and mislabelled.** `temperatureUnits == STATUTE` converted the value to
+  Fahrenheit and the drawn label stayed `°C`, so a US wrist read `69.8 °C`. The unit now travels with the
+  value (`fahrenheit`) and the label is drawn from it.
+- **`distanceUnits` was ignored.** The miles branch never existed: `distance(cm, imperial)` took the flag and
+  returned kilometres, labelled `km`. One divisor fixes it - 100 000 cm to a kilometre, 160 934 to a mile -
+  and `mi` is narrower than `km`, so the row cannot overflow.
+- **A 12-hour clock had no am/pm and a 24-hour leading zero.** `03:05` at breakfast and `3:05` at tea time
+  are the same string. The clock now follows `is24Hour` with no padding, carries `am`/`pm` beside it, and is
+  centred on the design's own ink box (x 45..273, centre 159) so the shorter string does not slide left.
+- **The sun row was always 24-hour**, so a 12-hour wrist read `3:05` beside a sunset of `19:45`.
+
+Two atlas facts made this a generator change rather than a view change: a bitmap atlas is a closed character
+set (`i`, `F` and `a` did not exist at 13 px), and `run()` advances 6 px and draws NOTHING for a missing
+glyph - a new label ships as a silent hole, not a build error. The date stays `Wed 15`: it carries no month,
+so there is no day/month order to get wrong, and this SDK exposes no region to get it right with.
+
+Everything above is proven by four fixtures - `min`, `mid`, `max` and a 12-hour statute `us` - and the review
+that produced the list is reproducible:
+
+```
+python tools/ask_claude_review.py --question out/review-i18n-question.md \
+    --files ciq/source/XData.mc ciq/source/XmasView.mc --out out/review-i18n.md
+python tools/sweep_values.py --profiles min mid max us uswide
+```
+
+## 10. The face
 
 ![The face](docs/images/08-final.png)
 

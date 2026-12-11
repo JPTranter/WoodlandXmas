@@ -116,3 +116,72 @@ nothing anyone can see.
 
 Twice the fix was correct and the device showed the old behaviour. `strings release/WoodlandXmas.prg | grep
 batteryText` answers "did the right binary get built and pushed" in one second. Establish that first.
+
+## 16. A reading's unit is part of the reading, not of the drawing code
+
+`temperatureUnits == STATUTE` converted the value to Fahrenheit, and the view drew the literal `°C`: a US
+wrist read **`69.8 °C`**. The fix is not a better label at the draw call — the data path carries the unit
+(`"fahrenheit" => ...`, `"imperial" => ...`) and the view draws whatever the value says it is. Any reading
+whose unit depends on a device setting must ship its unit beside its number.
+
+**Rule:** convert and label in the same place, and pass the unit through the dictionary. A literal unit
+string in the view is a defect waiting for the first non-metric wrist.
+
+## 17. `distanceUnits` is a branch that has to exist
+
+`distance(cm, imperial)` accepted the imperial flag and never used it: the body divided by 100 000 whatever
+the flag said, so every statute wrist got a kilometre figure labelled `km`. The branch is one divisor -
+100 000 cm to a kilometre, 160 934 to a mile - and it must be taken in integer centimetres
+(`(cm * 10) / per`) so no Float rounding reaches a glyph. `mi` measured 20 px against `km`'s 26, so the
+statute string is narrower and cannot overflow the row.
+
+**Rule:** a conversion parameter that is not in the arithmetic is a reading that is wrong for a whole class
+of user, and the compiler cannot see it.
+
+## 18. One clock rule for every row that shows a time
+
+The clock was reduced mod 12 and zero-padded (`03:05`, no am/pm) while the sun row stayed 24-hour (`19:45`
+beside it). A 12-hour user could not tell morning from evening, and the two rows disagreed about what time
+format the watch was set to.
+
+**Rule:** one helper (`hhmm(h, m, is24)`) formats every time on the face; a 12-hour time takes **no** leading
+zero and carries its meridiem. Both rows must change or neither does.
+
+## 19. A bitmap atlas is a closed character set, and a missing glyph is a silent 6 px hole
+
+`mi`, `°F` and `am`/`pm` needed characters the unit atlas did not have (`i`, `F`, `a`), and `run()` advances
+the pen 6 px and draws nothing when a glyph is absent — the label ships as a gap, not as a build error.
+Adding them at the END of the charset keeps every existing resource id stable; only three new PNGs appeared
+(`xgf_unit_7..9`). The generator also de-duplicated only the weekday substring, so a repeat elsewhere would
+have emitted two rows with the same key — it now de-duplicates every atlas.
+
+**Rule:** before writing a new label, check the atlas charset; a new character is a generator change first,
+and it is appended, never inserted.
+
+## 20. No reading draws nothing - including the temperature
+
+Weather with no cached conditions defaulted `t10 = 0`, so the face drew a confident `0.0 °C`. This is the
+heart-rate-zone-0 mistake in another row: a default value is indistinguishable from a measurement.
+
+**Rule:** carry a `hasWeather` flag (or a null) and skip the value AND its unit together. A blank slot is
+honest; `0.0` is a claim.
+
+## 21. Centre a row whose width changes with a setting
+
+The clock was pinned to its ink-left (x 48) because every string it drew was 5 glyphs wide. A 12-hour string
+is three or four (`3:05` measured 175 px against `23:59`'s 222), so a pinned left edge slides the face's
+most important row a third of a screen left. Centring on the design's own ink box (x 45..273, centre 159)
+reproduces x 48 for the widest 24-hour string and keeps both modes on the plate's axis.
+
+**Rule:** a row that changes width with a device setting is positioned from its centre, and the centre comes
+from the design layer, not from a corner that happened to fit one string.
+
+## 22. A gate tuned to one label reports a false failure on another
+
+The baseline gate's `degC` row measures the design's `°C` box. On a statute capture the same row reported
+`-8 <-- UNIT NOT ATTACHED` for `°F`, while measuring the unit band directly gave ink 285..298 against digits
+280..299 — one pixel, correctly attached. The `F` has a flat bottom where `C` overshoots, and the gate's
+fixed window and threshold turned that into a failure.
+
+**Rule:** a gate row is a promise about one LABEL, so name the label in the row or locate the unit by its ink
+run; and when a gate and a direct measurement disagree, re-measure a band before "fixing" the layout.
