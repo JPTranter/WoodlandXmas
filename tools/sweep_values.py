@@ -5,6 +5,7 @@ digit, the marker at either end of its rail. This writes each profile into DevDa
 captures 1:1 through tools/capture_face.py, and restores DevData.mc afterwards.
 
     python tools/sweep_values.py                 # min, mid, max -> out/sweep_*.png + out/sweep_sheet.png
+    python tools/sweep_values.py --profiles us   # a 12-hour statute (US-style) fixture
     python tools/sweep_values.py --only max
     python tools/sweep_values.py --no-sheet
 """
@@ -26,6 +27,7 @@ OUT = os.path.join(ROOT, "out")
 PROFILES = {
     "min": {
         "TIME": '"00:00"',
+        "MERIDIEM": '""',
         "DATE": '"Mon 1"',
         "HR": "42",
         "STEPS": "0",
@@ -35,11 +37,15 @@ PROFILES = {
         "STRESS": "0",
         "SUNRISE": '"04:59"',
         "SUNSET": '"16:59"',
-        "WEATHER": "-99",
+        "WEATHER": "0",
+        "HAS_WEATHER": "false",
+        "FAHRENHEIT": "false",
+        "IMPERIAL": "false",
         "UNREAD": "false",
     },
     "mid": {
         "TIME": '"12:34"',
+        "MERIDIEM": '""',
         "DATE": '"Wed 15"',
         "HR": "120",
         "STEPS": "12345",
@@ -50,10 +56,14 @@ PROFILES = {
         "SUNRISE": '"06:12"',
         "SUNSET": '"18:47"',
         "WEATHER": "210",
+        "HAS_WEATHER": "true",
+        "FAHRENHEIT": "false",
+        "IMPERIAL": "false",
         "UNREAD": "true",
     },
     "max": {
         "TIME": '"23:59"',
+        "MERIDIEM": '""',
         "DATE": '"Sun 31"',
         "HR": "199",
         "STEPS": "98765",
@@ -64,6 +74,48 @@ PROFILES = {
         "SUNRISE": '"07:59"',
         "SUNSET": '"21:59"',
         "WEATHER": "459",
+        "HAS_WEATHER": "true",
+        "FAHRENHEIT": "false",
+        "IMPERIAL": "false",
+        "UNREAD": "true",
+    },
+    # the WIDEST 12-hour case: "12:59" plus "pm" is the longest am/pm string the clock can carry
+    "uswide": {
+        "TIME": '"12:59"',
+        "MERIDIEM": '"pm"',
+        "DATE": '"Sun 31"',
+        "HR": "199",
+        "STEPS": "98765",
+        "DIST": "9990000",
+        "ZONE": "5",
+        "BATTERY": "100",
+        "STRESS": "100",
+        "SUNRISE": '"12:59"',
+        "SUNSET": '"11:59"',
+        "WEATHER": "698",
+        "HAS_WEATHER": "true",
+        "FAHRENHEIT": "true",
+        "IMPERIAL": "true",
+        "UNREAD": "true",
+    },
+    # a 12-hour, statute user (US / UK miles / some Canadians): the clock loses its leading zero and
+    # gains am/pm, the sun row goes 12-hour too, and the value is labelled in the unit it is in
+    "us": {
+        "TIME": '"3:05"',
+        "MERIDIEM": '"pm"',
+        "DATE": '"Wed 15"',
+        "HR": "120",
+        "STEPS": "12345",
+        "DIST": "9990000",
+        "ZONE": "3",
+        "BATTERY": "55",
+        "STRESS": "50",
+        "SUNRISE": '"7:59"',
+        "SUNSET": '"4:45"',
+        "WEATHER": "698",
+        "HAS_WEATHER": "true",
+        "FAHRENHEIT": "true",
+        "IMPERIAL": "true",
         "UNREAD": "true",
     },
 }
@@ -81,6 +133,12 @@ def apply_profile(src, values):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", choices=sorted(PROFILES))
+    ap.add_argument(
+        "--profiles",
+        nargs="+",
+        choices=sorted(PROFILES),
+        help="explicit profiles to render (default: min mid max)",
+    )
     ap.add_argument("--settle", type=float, default=8.0)
     ap.add_argument("--no-sheet", action="store_true")
     ap.add_argument("--no-build", action="store_true", help="reuse the current build per profile")
@@ -91,7 +149,7 @@ def main():
         raise SystemExit(
             "DevData.PREVIEW is not true - a preview sweep must not touch a release fixture"
         )
-    names = [a.only] if a.only else ["min", "mid", "max"]
+    names = a.profiles or ([a.only] if a.only else ["min", "mid", "max"])
     shots = []
     try:
         for name in names:
