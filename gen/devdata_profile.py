@@ -18,12 +18,48 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEVDATA = os.path.join(ROOT, "ciq", "source", "DevData.mc")
 
 PROFILES = {
-    "min": dict(TIME='"00:00"', DATE='"Mon 1"', HR=40, STEPS=0, DIST=0, ZONE=1, BATTERY=0, STRESS=0,
-                SUNRISE='"05:12"', SUNSET='"16:30"', WEATHER=-300, UNREAD="false"),
-    "mid": dict(TIME='"12:34"', DATE='"Wed 15"', HR=120, STEPS=12345, DIST=1234000, ZONE=3, BATTERY=55,
-                STRESS=50, SUNRISE='"06:12"', SUNSET='"18:47"', WEATHER=150, UNREAD="true"),
-    "max": dict(TIME='"23:59"', DATE='"Sat 31"', HR=220, STEPS=99999, DIST=9990000, ZONE=5, BATTERY=100,
-                STRESS=100, SUNRISE='"07:59"', SUNSET='"21:59"', WEATHER=450, UNREAD="true"),
+    "min": dict(
+        TIME='"00:00"',
+        DATE='"Mon 1"',
+        HR=40,
+        STEPS=0,
+        DIST=0,
+        ZONE=1,
+        BATTERY=0,
+        STRESS=0,
+        SUNRISE='"05:12"',
+        SUNSET='"16:30"',
+        WEATHER=-300,
+        UNREAD="false",
+    ),
+    "mid": dict(
+        TIME='"12:34"',
+        DATE='"Wed 15"',
+        HR=120,
+        STEPS=12345,
+        DIST=1234000,
+        ZONE=3,
+        BATTERY=55,
+        STRESS=50,
+        SUNRISE='"06:12"',
+        SUNSET='"18:47"',
+        WEATHER=150,
+        UNREAD="true",
+    ),
+    "max": dict(
+        TIME='"23:59"',
+        DATE='"Sat 31"',
+        HR=220,
+        STEPS=99999,
+        DIST=9990000,
+        ZONE=5,
+        BATTERY=100,
+        STRESS=100,
+        SUNRISE='"07:59"',
+        SUNSET='"21:59"',
+        WEATHER=450,
+        UNREAD="true",
+    ),
 }
 
 
@@ -36,8 +72,9 @@ def main():
     src = open(DEVDATA, encoding="utf-8").read()
     for key, v in vals.items():
         lit = v if isinstance(v, str) else str(v)
-        src, n = re.subn(r"(const %s\s*=\s*)([^;]+)(;)" % key,
-                         lambda m: m.group(1) + lit + m.group(3), src)
+        src, n = re.subn(
+            r"(const %s\s*=\s*)([^;]+)(;)" % key, lambda m: m.group(1) + lit + m.group(3), src
+        )
         if not n:
             print("warning: no const %s in DevData.mc" % key, file=sys.stderr)
     open(DEVDATA, "w", encoding="utf-8", newline="\n").write(src)

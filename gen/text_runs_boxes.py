@@ -1,6 +1,6 @@
 """Number the text layer's runs so each can be compared against the design it came from.
 
-    python gen/text_runs_boxes.py --img docs/layers/text_1x.png --out out/runs_numbered.png
+python gen/text_runs_boxes.py --img docs/layers/text_1x.png --out out/runs_numbered.png
 """
 
 import argparse
@@ -25,7 +25,7 @@ def runs(ink, col_gap=4, row_gap=1):
         bands.append((s, h - 1))
     out = []
     for y0, y1 in bands:
-        cols = ink[y0:y1 + 1].any(0)
+        cols = ink[y0 : y1 + 1].any(0)
         x = 0
         while x < w:
             if not cols[x]:
@@ -41,7 +41,7 @@ def runs(ink, col_gap=4, row_gap=1):
                     if gap > col_gap:
                         break
                 x2 += 1
-            sub = ink[:, x:end + 1]
+            sub = ink[:, x : end + 1]
             ys = np.where(sub.any(1))[0]
             ys = ys[(ys >= y0) & (ys <= y1)]
             if len(ys):
@@ -73,7 +73,10 @@ def main():
     for i, (x0, y0, x1, y1) in enumerate(rs, 1):
         d.rectangle([x0 * Z, y0 * Z, x1 * Z, y1 * Z], outline=(0, 255, 255), width=1)
         d.text((x0 * Z + 1, y0 * Z - 10), str(i), font=lf, fill=(0, 255, 255))
-        print("%2d  x %3d..%-3d  y %3d..%-3d  %3d x %-3d" % (i, x0, x1, y0, y1, x1 - x0 + 1, y1 - y0 + 1))
+        print(
+            "%2d  x %3d..%-3d  y %3d..%-3d  %3d x %-3d"
+            % (i, x0, x1, y0, y1, x1 - x0 + 1, y1 - y0 + 1)
+        )
     big.save(a.out)
     print("->", a.out, big.size)
     return 0

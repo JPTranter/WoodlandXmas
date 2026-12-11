@@ -15,8 +15,6 @@ artwork's own lit and unlit capsules, so the treatment stays the design's.
 """
 
 import os
-import re
-import sys
 
 import numpy as np
 from PIL import Image
@@ -29,13 +27,13 @@ DRAW = os.path.join(ROOT, "ciq", "resources", "drawables")
 XML = os.path.join(DRAW, "drawables.xml")
 MC = os.path.join(ROOT, "ciq", "source", "XAccents.mc")
 
-ARC_BOX = (78, 23, 242, 61)          # the top arc component
+ARC_BOX = (78, 23, 242, 61)  # the top arc component
 CAP_Y = 189
 CAP_H = 36
 CAP_X0 = 165
 CAP_PITCH = 23
 CAP_W = 22
-STEPS = 11                            # battery states: 0..10
+STEPS = 11  # battery states: 0..10
 
 
 def save(img, rid, name, ids):
@@ -66,8 +64,7 @@ def main():
     if len(disc_cols) == 0:
         raise SystemExit("no disc found in the arc - the marker geometry cannot be derived")
     d_lo, d_hi = disc_cols.min(), disc_cols.max()
-    disc_rows = np.where(ink[:, d_lo:d_hi + 1].any(1))[0]
-    disc_cy = float(disc_rows.mean())
+    disc_rows = np.where(ink[:, d_lo : d_hi + 1].any(1))[0]
 
     # remove it by mirroring the rail about its own centre (the art is symmetric, the disc is not)
     clean = a.copy()
@@ -81,7 +78,6 @@ def main():
     # frozen where the marker used to be, which reads as a colour step in the middle of the rail. The
     # view redraws the line, so both tones are measured here and the boundary is placed at the reading.
     mid_mask = np.zeros_like(ink)
-    tick_mask = np.zeros_like(ink)
     for xm in range(clean.shape[1]):
         ysm = np.where(clean[:, xm, 3] > 40)[0]
         if len(ysm) < 3:
@@ -98,15 +94,17 @@ def main():
     dim_px = clean[mid_mask & (xs_mid >= disc_mid_x)][:, :3]
     line_lit = tuple(int(v) for v in lit_px.mean(0)) if len(lit_px) else (215, 192, 150)
     line_dim = tuple(int(v) for v in dim_px.mean(0)) if len(dim_px) else (186, 157, 114)
-    print("mid line: lit %s (%d px), dim %s (%d px), boundary at x %d"
-          % (line_lit, len(lit_px), line_dim, len(dim_px), disc_mid_x))
+    print(
+        "mid line: lit %s (%d px), dim %s (%d px), boundary at x %d"
+        % (line_lit, len(lit_px), line_dim, len(dim_px), disc_mid_x)
+    )
 
     # A single, uniform line tone in the BITMAP: the frozen lit/dim boundary is what showed as a colour
     # step, so the bitmap now carries the EMPTY state only and the view paints the travelled part.
     # Ticks keep the artwork's own pixels.
 
     # the disc's colour is what the runtime marker is painted with
-    disc_px = a[disc_rows[0]:disc_rows[-1] + 1, d_lo:d_hi + 1]
+    disc_px = a[disc_rows[0] : disc_rows[-1] + 1, d_lo : d_hi + 1]
     disc_op = disc_px[disc_px[..., 3] > 200][:, :3]
     mark_rgb = tuple(int(v) for v in disc_op.mean(0))
     mark_r = max(3, int(round((d_hi - d_lo + 1) / 2.0)))
@@ -130,8 +128,10 @@ def main():
     ang0 = np.degrees(np.arctan2(P[0, 1] - ccy, P[0, 0] - ccx))
     ang1 = np.degrees(np.arctan2(P[-1, 1] - ccy, P[-1, 0] - ccx))
     resid = np.abs(np.hypot(P[:, 0] - ccx, P[:, 1] - ccy) - cr)
-    print("rail fit: centre (%.1f, %.1f) R %.1f, %.1f..%.1f deg, residual mean %.2f max %.2f px"
-          % (ccx, ccy, cr, ang0, ang1, resid.mean(), resid.max()))
+    print(
+        "rail fit: centre (%.1f, %.1f) R %.1f, %.1f..%.1f deg, residual mean %.2f max %.2f px"
+        % (ccx, ccy, cr, ang0, ang1, resid.mean(), resid.max())
+    )
 
     # Uniform line tone, ticks untouched: the line is whatever lies within 2 px of the FITTED centreline,
     # a tick is what reaches beyond it. The artwork's own lit/dim boundary is removed here - it sat where
@@ -150,9 +150,10 @@ def main():
     old_w, old_h = base.size
     new_w, new_h = int(round(old_w * SHRINK)), int(round(old_h * SHRINK))
     prem = np.array(base, dtype=float)
-    prem[..., :3] *= prem[..., 3:4] / 255.0            # premultiply before an alpha resize
+    prem[..., :3] *= prem[..., 3:4] / 255.0  # premultiply before an alpha resize
     small = Image.fromarray(np.clip(prem, 0, 255).astype("uint8"), "RGBA").resize(
-        (new_w, new_h), Resampling.LANCZOS)
+        (new_w, new_h), Resampling.LANCZOS
+    )
     sm = np.array(small, dtype=float)
     sm[..., :3] = np.where(sm[..., 3:4] > 0, sm[..., :3] * 255.0 / np.maximum(sm[..., 3:4], 1), 0)
     base = Image.fromarray(np.clip(sm, 0, 255).astype("uint8"), "RGBA")
@@ -166,58 +167,75 @@ def main():
     arc_y = int(round(old_cy_panel - new_h / 2.0))
 
     # ---- the five capsules: one shape, two treatments
-    tiles = [np.array(acc.crop((CAP_X0 + i * CAP_PITCH, CAP_Y, CAP_X0 + i * CAP_PITCH + CAP_W, CAP_Y + CAP_H)))
-             .astype(int) for i in range(5)]
-    shape = tiles[0][..., 3] > 40                      # the artwork's own capsule shape
-    lit_src, unlit_src = tiles[0], tiles[4]            # the layer shipped 3 lit and 2 unlit
+    tiles = [
+        np.array(
+            acc.crop((CAP_X0 + i * CAP_PITCH, CAP_Y, CAP_X0 + i * CAP_PITCH + CAP_W, CAP_Y + CAP_H))
+        ).astype(int)
+        for i in range(5)
+    ]
+    shape = tiles[0][..., 3] > 40  # the artwork's own capsule shape
+    lit_src, unlit_src = tiles[0], tiles[4]  # the layer shipped 3 lit and 2 unlit
     for i in range(5):
         for tag, src, rid in (("U", unlit_src, "XmasCapU%d" % i), ("L", lit_src, "XmasCapL%d" % i)):
             out = np.zeros_like(src)
-            out[shape] = src[shape]                    # keep the artwork's own shading
-            save(Image.fromarray(out.astype("uint8"), "RGBA"), rid, "xmas_cap_%s_%d.png" % (tag.lower(), i), ids)
+            out[shape] = src[shape]  # keep the artwork's own shading
+            save(
+                Image.fromarray(out.astype("uint8"), "RGBA"),
+                rid,
+                "xmas_cap_%s_%d.png" % (tag.lower(), i),
+                ids,
+            )
 
     # ---- register, and emit the tables
     xml = open(XML, encoding="utf-8").read()
-    add = "\n".join('    <bitmap id="%s" filename="%s"/>' % (r, f) for r, f in ids if 'id="%s"' % r not in xml)
+    add = "\n".join(
+        '    <bitmap id="%s" filename="%s"/>' % (r, f) for r, f in ids if 'id="%s"' % r not in xml
+    )
     if add:
         xml = xml.replace("  </drawables>", add + "\n  </drawables>")
         open(XML, "w", encoding="utf-8", newline="\n").write(xml)
 
-    lines = ["// GENERATED by gen/make_xmas_accents.py - the functional accents.",
-             "module XAccents {",
-             "    // body battery: ONE rail (outline + mid line); the circle travels the mid line 0..100 %",
-             "    const ARC_BASE = Rez.Drawables.XmasArcBase;",
-             "    // heart zone: capsule i is lit when the zone is above i",
-             "    const CAP_LIT = ["]
+    lines = [
+        "// GENERATED by gen/make_xmas_accents.py - the functional accents.",
+        "module XAccents {",
+        "    // body battery: ONE rail (outline + mid line); the circle travels the mid line 0..100 %",
+        "    const ARC_BASE = Rez.Drawables.XmasArcBase;",
+        "    // heart zone: capsule i is lit when the zone is above i",
+        "    const CAP_LIT = [",
+    ]
     for i in range(5):
         lines.append("        Rez.Drawables.XmasCapL%d," % i)
     lines += ["    ];", "    const CAP_OFF = ["]
     for i in range(5):
         lines.append("        Rez.Drawables.XmasCapU%d," % i)
-    lines += ["    ];",
-              "    const ARC_X = %d;" % arc_x,
-              "    const ARC_Y = %d;" % arc_y,
-              "    // the fitted centreline, in the rail bitmap's own px",
-              "    const CIRCLE_CX = %d;" % round(ccx * sx),
-              "    const CIRCLE_CY = %d;" % round(ccy * sy),
-              "    const CIRCLE_R = %d;" % round(cr * (sx + sy) / 2.0),
-              "    const ANG0 = %d;" % round(ang0),
-              "    const ANG1 = %d;" % round(ang1),
-              "    const MARK_R = %d;" % max(3, int(round(mark_r * (sx + sy) / 2.0))),
-              "    const LINE_LIT = 0x%02X%02X%02X;" % line_lit,
-              "    const LINE_DIM = 0x%02X%02X%02X;" % line_dim,
-              "    const LINE_R = 2;",
-              # dc.setColor wants 0xRRGGBB, NOT an RGB565 word: a packed 565 value renders as a
-              # completely different hue (marker rgb (206,176,125) is 0xCEB07D; packed 565 gave
-              # 0x00CD8F and the marker drew teal-green on a gold rail).
-              "    const MARK_COLOUR = 0x%02X%02X%02X;" % mark_rgb,
-              "    const CAP_X = %d;" % CAP_X0,
-              "    const CAP_Y = %d;" % CAP_Y,
-              "    const CAP_PITCH = %d;" % CAP_PITCH,
-              "}"]
+    lines += [
+        "    ];",
+        "    const ARC_X = %d;" % arc_x,
+        "    const ARC_Y = %d;" % arc_y,
+        "    // the fitted centreline, in the rail bitmap's own px",
+        "    const CIRCLE_CX = %d;" % round(ccx * sx),
+        "    const CIRCLE_CY = %d;" % round(ccy * sy),
+        "    const CIRCLE_R = %d;" % round(cr * (sx + sy) / 2.0),
+        "    const ANG0 = %d;" % round(ang0),
+        "    const ANG1 = %d;" % round(ang1),
+        "    const MARK_R = %d;" % max(3, int(round(mark_r * (sx + sy) / 2.0))),
+        "    const LINE_LIT = 0x%02X%02X%02X;" % line_lit,
+        "    const LINE_DIM = 0x%02X%02X%02X;" % line_dim,
+        "    const LINE_R = 2;",
+        # dc.setColor wants 0xRRGGBB, NOT an RGB565 word: a packed 565 value renders as a
+        # completely different hue (marker rgb (206,176,125) is 0xCEB07D; packed 565 gave
+        # 0x00CD8F and the marker drew teal-green on a gold rail).
+        "    const MARK_COLOUR = 0x%02X%02X%02X;" % mark_rgb,
+        "    const CAP_X = %d;" % CAP_X0,
+        "    const CAP_Y = %d;" % CAP_Y,
+        "    const CAP_PITCH = %d;" % CAP_PITCH,
+        "}",
+    ]
     open(MC, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
-    print("rail %dx%d at (%d,%d), marker rgb %s; capsules 5 lit + 5 unlit; wrote %s"
-          % (new_w, new_h, arc_x, arc_y, mark_rgb, MC))
+    print(
+        "rail %dx%d at (%d,%d), marker rgb %s; capsules 5 lit + 5 unlit; wrote %s"
+        % (new_w, new_h, arc_x, arc_y, mark_rgb, MC)
+    )
     print("arc box %s, capsules from x %d pitch %d" % (ARC_BOX, CAP_X0, CAP_PITCH))
     return 0
 

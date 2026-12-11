@@ -10,7 +10,6 @@ digits it belongs to - a descender is not a baseline.
 
 import argparse
 import os
-import sys
 
 import numpy as np
 from PIL import Image
@@ -23,20 +22,20 @@ ROOT = os.path.dirname(HERE)
 # ranges follow the BUILD's measured glyph boxes with a 3 px margin, and each target is the design's own
 # box bottom, so a run that is right reads 0.
 ELEMENTS = {
-    "battery 80%":   (250, 28, 300, 56, 50, 34),
-    "date":          (110, 54, 205, 82, 81, 58),   # stops 1 px below the design bottom: the window must
-                                                  # not reach into the row below
-    "clock":         (48, 96, 250, 172, 167, 100),
-    "hr digits":     (43, 190, 96, 226, 220, 193),
-    "bpm":           (101, 195, 140, 226, 220, 204),
-    "steps":         (44, 240, 124, 270, 264, 243),   # 264: the DIGIT baseline; the comma reaches 268
-                                                   # and a comma is not a baseline
-    "distance":      (194, 240, 240, 270, 264, 243),
-    "km":            (243, 248, 272, 270, 264, 248),
-    "temperature":   (122, 276, 172, 304, 300, 280),
-    "degC":          (175, 284, 200, 306, 300, 284),
-    "sunrise":       (39, 302, 104, 330, 325, 305),
-    "sunset":        (214, 302, 280, 332, 325, 305),
+    "battery 80%": (250, 28, 300, 56, 50, 34),
+    # stops 1 px below the design bottom: a window that reaches into the next row reports a union
+    "date": (110, 54, 205, 82, 81, 58),
+    "clock": (48, 96, 250, 172, 167, 100),
+    "hr digits": (43, 190, 96, 226, 220, 193),
+    "bpm": (101, 195, 140, 226, 220, 204),
+    "steps": (44, 240, 124, 270, 264, 243),  # 264: the DIGIT baseline; the comma reaches 268
+    # and a comma is not a baseline
+    "distance": (194, 240, 240, 270, 264, 243),
+    "km": (243, 248, 272, 270, 264, 248),
+    "temperature": (122, 276, 172, 304, 300, 280),
+    "degC": (175, 284, 200, 306, 300, 284),
+    "sunrise": (39, 302, 104, 330, 325, 305),
+    "sunset": (214, 302, 280, 332, 325, 305),
 }
 
 # Both bases are now comparable: every target is a descender-free baseline, and the luminance cut is low
@@ -67,7 +66,10 @@ def main():
         raise SystemExit("capture is %s - re-capture at 1x 320x360" % (img.size,))
     ink = ink_mask(np.array(img))
 
-    print("%-14s %-17s %-17s %6s %6s" % ("element", "design top..bottom", "build top..bottom", "dTop", "dBot"))
+    print(
+        "%-14s %-17s %-17s %6s %6s"
+        % ("element", "design top..bottom", "build top..bottom", "dTop", "dBot")
+    )
     bad = 0
     for name, (x0, y0, x1, y1, d_bot, d_top) in ELEMENTS.items():
         xa, xb = x0, x1
@@ -76,7 +78,7 @@ def main():
             # A fixed window clipped the 'k' at min values and reported a false cap-top error; instead take
             # the ink run nearest the design position inside a generous span.
             xa, xb = max(0, x0 - 40), min(ink.shape[1] - 1, x1 + 40)
-            band = ink[y0:y1 + 1, xa:xb + 1]
+            band = ink[y0 : y1 + 1, xa : xb + 1]
             cols = band.any(0)
             runs, st = [], None
             for i, v in enumerate(cols):
@@ -100,7 +102,7 @@ def main():
             hint = x0 - xa
             pick = min(merged, key=lambda m: abs(m[0] - hint))
             xa, xb = xa + pick[0], xa + pick[1]
-        win = ink[y0:y1 + 1, xa:xb + 1]
+        win = ink[y0 : y1 + 1, xa : xb + 1]
         # a row counts only if it carries at least 3 ink px: a digit's drop shadow leaves a 1-2 px column
         # a few rows above a unit's cap, which read as "cap top 5 px high" until this rule was added
         counts = win.sum(1)
@@ -125,11 +127,17 @@ def main():
         if abs(judged) > limit:
             xs2 = np.where(win.any(0))[0]
             where = " (ink x %d..%d)" % (x0 + int(xs2.min()), x0 + int(xs2.max()))
-        flag = "" if abs(judged) <= limit else ("  <-- UNIT NOT ATTACHED" if unit else "  <-- BASELINE OFF")
+        flag = (
+            ""
+            if abs(judged) <= limit
+            else ("  <-- UNIT NOT ATTACHED" if unit else "  <-- BASELINE OFF")
+        )
         if abs(judged) > limit:
             bad += 1
-        print("%-14s %-17s %-17s %6d %6d%s%s"
-              % (name, "%d..%d" % (d_top, d_bot), "%d..%d" % (top, bot), dt, db, flag, where))
+        print(
+            "%-14s %-17s %-17s %6d %6d%s%s"
+            % (name, "%d..%d" % (d_top, d_bot), "%d..%d" % (top, bot), dt, db, flag, where)
+        )
     print("\n%d of %d elements are off by more than %d px" % (bad, len(ELEMENTS), args.tol))
     return 0 if bad == 0 else 1
 

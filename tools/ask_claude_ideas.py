@@ -64,7 +64,9 @@ def image_part(path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--problem", required=True, help="markdown/txt with the problem, attempts, evidence")
+    ap.add_argument(
+        "--problem", required=True, help="markdown/txt with the problem, attempts, evidence"
+    )
     ap.add_argument("--evidence", nargs="*", default=[], help="images to attach (png/jpg)")
     ap.add_argument("--out", help="write the reply here")
     ap.add_argument("--model", default="anthropic/claude-opus-5.5")
@@ -86,13 +88,20 @@ def main():
         content.append({"type": "text", "text": "evidence: %s" % os.path.basename(e)})
         content.append(p)
 
-    body = {"model": a.model, "max_tokens": a.max_tokens, "reasoning": {"effort": a.effort},
-            "messages": [{"role": "user", "content": content}]}
+    body = {
+        "model": a.model,
+        "max_tokens": a.max_tokens,
+        "reasoning": {"effort": a.effort},
+        "messages": [{"role": "user", "content": content}],
+    }
     req = urllib.request.Request(
         "https://openrouter.ai/api/v1/chat/completions",
         data=json.dumps(body).encode(),
-        headers={"Authorization": "Bearer " + api_key(), "Content-Type": "application/json",
-                 "User-Agent": "hermes"},
+        headers={
+            "Authorization": "Bearer " + api_key(),
+            "Content-Type": "application/json",
+            "User-Agent": "hermes",
+        },
         method="POST",
     )
     print("problem: %d chars, %d image(s) -> %s" % (len(problem), len(content) // 2, a.model))
@@ -104,8 +113,9 @@ def main():
     if not reply:
         sys.exit("empty reply")
     if a.out:
-        open(os.path.join(ROOT, a.out) if not os.path.isabs(a.out) else a.out, "w",
-             encoding="utf-8").write(reply.rstrip() + "\n")
+        open(
+            os.path.join(ROOT, a.out) if not os.path.isabs(a.out) else a.out, "w", encoding="utf-8"
+        ).write(reply.rstrip() + "\n")
         print("wrote", a.out)
     else:
         print("\n" + reply)

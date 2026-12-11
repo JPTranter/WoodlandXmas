@@ -56,14 +56,29 @@ def api_key():
 
 def ask(model, img_path, prompt):
     b64 = base64.b64encode(open(img_path, "rb").read()).decode()
-    body = {"model": model, "max_tokens": 4000,
-            "messages": [{"role": "user", "content": [
-                {"type": "text", "text": prompt},
-                {"type": "image_url", "image_url": {"url": "data:image/png;base64," + b64}}]}]}
-    req = urllib.request.Request(ENDPOINT, data=json.dumps(body).encode(),
-                                 headers={"Authorization": "Bearer " + api_key(),
-                                          "Content-Type": "application/json",
-                                          "User-Agent": "hermes"}, method="POST")
+    body = {
+        "model": model,
+        "max_tokens": 4000,
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    {"type": "image_url", "image_url": {"url": "data:image/png;base64," + b64}},
+                ],
+            }
+        ],
+    }
+    req = urllib.request.Request(
+        ENDPOINT,
+        data=json.dumps(body).encode(),
+        headers={
+            "Authorization": "Bearer " + api_key(),
+            "Content-Type": "application/json",
+            "User-Agent": "hermes",
+        },
+        method="POST",
+    )
     try:
         with urllib.request.urlopen(req, timeout=420) as r:
             payload = json.loads(r.read().decode())
@@ -79,8 +94,11 @@ def ask(model, img_path, prompt):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--img", required=True)
-    ap.add_argument("--models", nargs="+", default=["anthropic/claude-opus-5.5",
-                                                    "google/gemini-3.1-pro-preview"])
+    ap.add_argument(
+        "--models",
+        nargs="+",
+        default=["anthropic/claude-opus-5.5", "google/gemini-3.1-pro-preview"],
+    )
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
     text = ""

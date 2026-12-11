@@ -31,7 +31,7 @@ PLATE = [os.path.join(ROOT, "docs", "layers", "plate_1x.png")]
 
 def hex_rgb(s):
     s = s.lstrip("#")
-    return tuple(int(s[i:i + 2], 16) for i in (0, 2, 4))
+    return tuple(int(s[i : i + 2], 16) for i in (0, 2, 4))
 
 
 def load_font(path, ink_h, instance="Medium"):
@@ -93,12 +93,14 @@ def bevel(mask, spec, dark, px=1):
     m_down_right = m.copy()
     m_up_left = m.copy()
     for k in range(1, px + 1):
-        d = np.zeros_like(m); d[:-k, :-k] = m[k:, k:]
-        u = np.zeros_like(m); u[k:, k:] = m[:-k, :-k]
+        d = np.zeros_like(m)
+        d[:-k, :-k] = m[k:, k:]
+        u = np.zeros_like(m)
+        u[k:, k:] = m[:-k, :-k]
         m_down_right &= d
         m_up_left &= u
-    light = m & ~m_up_left                      # up-left neighbour outside: the TOP-LEFT edge
-    darkr = m & ~m_down_right                   # down-right neighbour outside: the BOTTOM-RIGHT edge
+    light = m & ~m_up_left  # up-left neighbour outside: the TOP-LEFT edge
+    darkr = m & ~m_down_right  # down-right neighbour outside: the BOTTOM-RIGHT edge
     h, w = m.shape
     rgb = np.zeros((h, w, 3), np.uint8)
     rgb[light] = spec
@@ -117,12 +119,16 @@ def emboss_shade(mask, fill_rgb, spec, dark, k=0.55, radius=0.8):
     """
     h = np.array(mask.filter(ImageFilter.GaussianBlur(radius)), np.float32) / 255.0
     gy, gx = np.gradient(h)
-    lam = (gx + gy) / np.sqrt(2.0)           # RAISED: brightness where the surface climbs toward the light
+    lam = (gx + gy) / np.sqrt(2.0)  # RAISED: brightness where the surface climbs toward the light
     lam = np.clip(lam * k * 6.0, -1.0, 1.0)
     base = np.array(fill_rgb.convert("RGB"), np.float32)
     spec_a = np.clip(lam, 0, 1)[..., None]
     dark_a = np.clip(-lam, 0, 1)[..., None]
-    out = base + (np.array(spec, np.float32) - base) * spec_a * 0.55                + (np.array(dark, np.float32) - base) * dark_a * 0.55
+    out = (
+        base
+        + (np.array(spec, np.float32) - base) * spec_a * 0.55
+        + (np.array(dark, np.float32) - base) * dark_a * 0.55
+    )
     out = np.clip(out, 0, 255).astype(np.uint8)
     al = np.array(fill_rgb.getchannel("A"))
     return Image.fromarray(np.dstack([out, al]), "RGBA")
@@ -156,8 +162,14 @@ def compose(text, font, opts):
 def _compose_mask(mask, opts):
     shadow_img, shadow_pad = (None, 0)
     if opts["shadow_alpha"]:
-        shadow_img, shadow_pad = soft_shadow(mask, opts["shadow"], opts["shadow_alpha"],
-                                             opts["shadow_dx"], opts["shadow_dy"], opts["shadow_blur"])
+        shadow_img, shadow_pad = soft_shadow(
+            mask,
+            opts["shadow"],
+            opts["shadow_alpha"],
+            opts["shadow_dx"],
+            opts["shadow_dy"],
+            opts["shadow_blur"],
+        )
     if opts.get("mask_dilate"):
         dil = int(opts["mask_dilate"])
         # the mask is cropped tight, so a filter cannot grow past the crop: pad, filter, re-crop
@@ -185,7 +197,9 @@ def _compose_mask(mask, opts):
         oc = opts.get("outline_colour", (20, 11, 5))
         o = np.zeros((ring.shape[0], ring.shape[1], 4), np.uint8)
         o[..., 0], o[..., 1], o[..., 2] = oc
-        o[..., 3] = (ring.astype(np.float32) * float(opts.get("outline_strength", 0.95))).astype(np.uint8)
+        o[..., 3] = (ring.astype(np.float32) * float(opts.get("outline_strength", 0.95))).astype(
+            np.uint8
+        )
         canvas.alpha_composite(Image.fromarray(o, "RGBA"), (B - pad, B - pad))
     if opts.get("emboss"):
         shaded = emboss_shade(mask, fill, opts["spec"], opts["dark"], opts.get("emboss_k", 0.55))
@@ -205,15 +219,18 @@ def _compose_mask(mask, opts):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--font", default=None)
     ap.add_argument("--instance", default="Medium")
     ap.add_argument("--out", default=os.path.join(ROOT, "out", "bevel_proof.png"))
     # measured on the design's own text layer
     ap.add_argument("--top", default="#E1C48D", help="fill at the top (measured)")
     ap.add_argument("--bottom", default="#BB975F", help="fill at the bottom (measured)")
-    ap.add_argument("--mid", default="#E9CC96", help="fill at 40%% height - the design's sheen (measured)")
+    ap.add_argument(
+        "--mid", default="#E9CC96", help="fill at 40%% height - the design's sheen (measured)"
+    )
     ap.add_argument("--spec", default="#FFF7D6", help="specular rim, measured")
     ap.add_argument("--dark", default="#593717", help="dark rim, measured")
     ap.add_argument("--shadow", default="#1E1206")
@@ -226,7 +243,11 @@ def main():
     print("font:", font_path)
 
     plate_path = next((p for p in PLATE if os.path.exists(p)), None)
-    plate = Image.open(plate_path).convert("RGBA") if plate_path else Image.new("RGBA", (320, 360), (60, 40, 20, 255))
+    plate = (
+        Image.open(plate_path).convert("RGBA")
+        if plate_path
+        else Image.new("RGBA", (320, 360), (60, 40, 20, 255))
+    )
     print("plate:", plate_path or "flat fallback")
 
     clock = "23:59"
@@ -235,25 +256,86 @@ def main():
     f_val = load_font(font_path, 30, a.instance)
 
     variants = [
-        ("A  flat ink (what drawText gives)", dict(top=hex_rgb(a.flat), bottom=hex_rgb(a.flat), spec=None,
-                                                   dark=None, bevel=False, shadow=hex_rgb(a.shadow),
-                                                   shadow_alpha=0, shadow_dx=0, shadow_dy=0, shadow_blur=0)),
-        ("B  gradient only", dict(top=hex_rgb(a.top), mid=hex_rgb(a.mid), bottom=hex_rgb(a.bottom), spec=None, dark=None,
-                                  bevel=False, shadow=hex_rgb(a.shadow), shadow_alpha=0,
-                                  shadow_dx=0, shadow_dy=0, shadow_blur=0)),
-        ("C  gradient + 1 px bevel", dict(top=hex_rgb(a.top), mid=hex_rgb(a.mid), bottom=hex_rgb(a.bottom),
-                                          spec=hex_rgb(a.spec), dark=hex_rgb(a.dark), bevel=True,
-                                          shadow=hex_rgb(a.shadow), shadow_alpha=0,
-                                          shadow_dx=0, shadow_dy=0, shadow_blur=0)),
-        ("D  gradient + bevel + soft shadow", dict(top=hex_rgb(a.top), mid=hex_rgb(a.mid), bottom=hex_rgb(a.bottom),
-                                                   spec=hex_rgb(a.spec), dark=hex_rgb(a.dark), bevel=True,
-                                                   shadow=hex_rgb(a.shadow), shadow_alpha=110,
-                                                   shadow_dx=1, shadow_dy=2, shadow_blur=1.2)),
-        ("E  + wood texture inside the glyph", dict(top=hex_rgb(a.top), mid=hex_rgb(a.mid), bottom=hex_rgb(a.bottom),
-                                                   spec=hex_rgb(a.spec), dark=hex_rgb(a.dark), bevel=True,
-                                                   shadow=hex_rgb(a.shadow), shadow_alpha=110,
-                                                   shadow_dx=1, shadow_dy=2, shadow_blur=1.2,
-                                                   texture=plate.crop((150, 40, 310, 150)))),
+        (
+            "A  flat ink (what drawText gives)",
+            dict(
+                top=hex_rgb(a.flat),
+                bottom=hex_rgb(a.flat),
+                spec=None,
+                dark=None,
+                bevel=False,
+                shadow=hex_rgb(a.shadow),
+                shadow_alpha=0,
+                shadow_dx=0,
+                shadow_dy=0,
+                shadow_blur=0,
+            ),
+        ),
+        (
+            "B  gradient only",
+            dict(
+                top=hex_rgb(a.top),
+                mid=hex_rgb(a.mid),
+                bottom=hex_rgb(a.bottom),
+                spec=None,
+                dark=None,
+                bevel=False,
+                shadow=hex_rgb(a.shadow),
+                shadow_alpha=0,
+                shadow_dx=0,
+                shadow_dy=0,
+                shadow_blur=0,
+            ),
+        ),
+        (
+            "C  gradient + 1 px bevel",
+            dict(
+                top=hex_rgb(a.top),
+                mid=hex_rgb(a.mid),
+                bottom=hex_rgb(a.bottom),
+                spec=hex_rgb(a.spec),
+                dark=hex_rgb(a.dark),
+                bevel=True,
+                shadow=hex_rgb(a.shadow),
+                shadow_alpha=0,
+                shadow_dx=0,
+                shadow_dy=0,
+                shadow_blur=0,
+            ),
+        ),
+        (
+            "D  gradient + bevel + soft shadow",
+            dict(
+                top=hex_rgb(a.top),
+                mid=hex_rgb(a.mid),
+                bottom=hex_rgb(a.bottom),
+                spec=hex_rgb(a.spec),
+                dark=hex_rgb(a.dark),
+                bevel=True,
+                shadow=hex_rgb(a.shadow),
+                shadow_alpha=110,
+                shadow_dx=1,
+                shadow_dy=2,
+                shadow_blur=1.2,
+            ),
+        ),
+        (
+            "E  + wood texture inside the glyph",
+            dict(
+                top=hex_rgb(a.top),
+                mid=hex_rgb(a.mid),
+                bottom=hex_rgb(a.bottom),
+                spec=hex_rgb(a.spec),
+                dark=hex_rgb(a.dark),
+                bevel=True,
+                shadow=hex_rgb(a.shadow),
+                shadow_alpha=110,
+                shadow_dx=1,
+                shadow_dy=2,
+                shadow_blur=1.2,
+                texture=plate.crop((150, 40, 310, 150)),
+            ),
+        ),
     ]
 
     rows = []
@@ -292,7 +374,7 @@ def main():
         row = arr[y]
         rm = row[..., 3] > 200
         if rm.sum():
-            med = np.median(row[rm][:,:3], axis=0).astype(int)
+            med = np.median(row[rm][:, :3], axis=0).astype(int)
             print("  %2d%% of ink height -> #%02X%02X%02X" % (pct, *med))
     return 0
 

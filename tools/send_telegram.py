@@ -40,17 +40,22 @@ def call(tok, method, fields, files=None):
     boundary = "----hermes" + uuid.uuid4().hex
     body = b""
     for k, v in fields.items():
-        body += ('--%s\r\nContent-Disposition: form-data; name="%s"\r\n\r\n%s\r\n'
-                 % (boundary, k, v)).encode()
+        body += (
+            '--%s\r\nContent-Disposition: form-data; name="%s"\r\n\r\n%s\r\n' % (boundary, k, v)
+        ).encode()
     for k, (fn, data) in (files or {}).items():
         ct = mimetypes.guess_type(fn)[0] or "application/octet-stream"
-        body += ('--%s\r\nContent-Disposition: form-data; name="%s"; filename="%s"\r\n'
-                 'Content-Type: %s\r\n\r\n' % (boundary, k, fn, ct)).encode()
+        body += (
+            '--%s\r\nContent-Disposition: form-data; name="%s"; filename="%s"\r\n'
+            "Content-Type: %s\r\n\r\n" % (boundary, k, fn, ct)
+        ).encode()
         body += data + b"\r\n"
     body += ("--%s--\r\n" % boundary).encode()
-    req = urllib.request.Request(API % (tok, method), data=body,
-                                headers={"Content-Type":
-                                         "multipart/form-data; boundary=%s" % boundary})
+    req = urllib.request.Request(
+        API % (tok, method),
+        data=body,
+        headers={"Content-Type": "multipart/form-data; boundary=%s" % boundary},
+    )
     with urllib.request.urlopen(req, timeout=180) as r:
         return json.load(r)
 
@@ -64,8 +69,11 @@ def main():
     tok, chat = creds()
 
     if a.text:
-        res = call(tok, "sendMessage", {"chat_id": chat, "text": a.text,
-                                        "disable_web_page_preview": "true"})
+        res = call(
+            tok,
+            "sendMessage",
+            {"chat_id": chat, "text": a.text, "disable_web_page_preview": "true"},
+        )
         print("message ok=%s" % res.get("ok"))
 
     for i, p in enumerate(a.photo):
@@ -76,8 +84,7 @@ def main():
         fields = {"chat_id": chat}
         if cap:
             fields["caption"] = cap
-        res = call(tok, "sendPhoto", fields,
-                   {"photo": (os.path.basename(p), open(p, "rb").read())})
+        res = call(tok, "sendPhoto", fields, {"photo": (os.path.basename(p), open(p, "rb").read())})
         print("photo %s ok=%s" % (os.path.basename(p), res.get("ok")))
 
 

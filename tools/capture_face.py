@@ -57,13 +57,18 @@ def main():
 
     sdk = simshot.SDK
     if args.push:
-        subprocess.run([sys.executable, os.path.join(HERE, "make.py"), "build"], check=True, cwd=ROOT)
+        subprocess.run(
+            [sys.executable, os.path.join(HERE, "make.py"), "build"], check=True, cwd=ROOT
+        )
         # Detached, with no inherited pipe: simulator.exe holds the handle open otherwise and the parent
         # blocks. See the same note in tools/make.py.
-        subprocess.Popen([os.path.join(sdk, "bin", "monkeydo.bat"), args.prg, "venusq2m"],
-                         cwd=os.path.join(ROOT, "ciq"),
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                         creationflags=getattr(subprocess, "DETACHED_PROCESS", 0))
+        subprocess.Popen(
+            [os.path.join(sdk, "bin", "monkeydo.bat"), args.prg, "venusq2m"],
+            cwd=os.path.join(ROOT, "ciq"),
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=getattr(subprocess, "DETACHED_PROCESS", 0),
+        )
         print("monkeydo launched; settling %.0f s" % args.settle)
         time.sleep(args.settle)
 
@@ -87,14 +92,18 @@ def main():
     want = PANEL[0] / float(PANEL[1])
     if abs(aspect - want) / want > 0.05:
         shot.save(os.path.join(ROOT, "out", "_window.png"))
-        raise SystemExit("plate rect %dx%d aspect %.3f != %.3f - window saved to out/_window.png"
-                         % (w, hh, aspect, want))
+        raise SystemExit(
+            "plate rect %dx%d aspect %.3f != %.3f - window saved to out/_window.png"
+            % (w, hh, aspect, want)
+        )
     face = shot.crop((x0, y0, x1 + 1, y1 + 1)).resize(PANEL, Image.LANCZOS)
     face.save(args.out)
     big = os.path.splitext(args.out)[0] + "_%dx.png" % args.scale
     face.resize((PANEL[0] * args.scale, PANEL[1] * args.scale), Image.LANCZOS).save(big)
-    print("plate %d,%d-%d,%d (%dx%d, aspect %.3f) -> %s + %s" % (x0, y0, x1, y1, w, hh, aspect,
-                                                                args.out, big))
+    print(
+        "plate %d,%d-%d,%d (%dx%d, aspect %.3f) -> %s + %s"
+        % (x0, y0, x1, y1, w, hh, aspect, args.out, big)
+    )
     return 0
 
 

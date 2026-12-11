@@ -1,0 +1,70 @@
+name: CI
+
+# What CI can honestly check: the repo's hygiene, the Python that generates the artwork, and that the
+# generators are DETERMINISTIC. It cannot build the face - that needs the Connect IQ SDK plus the signing
+# key, and the key must never exist in a runner. So the build gate is `tools/make.py build` on a machine
+# that holds the key, and this workflow guards everything else on every push and PR.
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  secrets:
+    name: Secret scan (full history)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # the whole history: a key deleted in a later commit is still leaked
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  python:
+    name: Python lint and generator determinism
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install black==26.5.1 flake8==7.3.0 pillow numpy
+      - name: Lint
+        run: |
+          black --check --line-length 100 tools/ gen/
+          flake8 --max-line-length 100 tools/ gen/
+      - name: Generators are deterministic
+        # Re-run the artwork generators and fail if the committed drawables or tables move. A generator that
+        # depends on library version, font hinting or dict order is how a release stops matching its docs.
+        run: |
+          python gen/make_xmas_accents.py
+          python gen/make_xmas_glyphs.py --write
+          git diff --exit-code -- ciq/resources ciq/source/XAccents.mc ciq/source/XGlyphs.mc \
+            || (echo "generators are not deterministic - see the diff above" && exit 1)
+
+  hygiene:
+    name: Repo hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: No signing key
+        run: |
+          if git ls-files | grep -qiE 'developer_key\.(der|pem)$'; then
+            echo "a signing key is tracked - it must be rotated, not deleted"; exit 1
+          fi
+      - name: No release build committed
+        run: |
+          if git ls-files | grep -qiE '\.(prg|iq)$'; then
+            echo "release artefacts belong in a GitHub Release, not in the tree"; exit 1
+          fi
+      - name: No PREVIEW fixture in a release tag
+        # DevData.PREVIEW=true means the face shows fixed numbers. A tag must not ship it.
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]] && grep -q 'const PREVIEW = true' ciq/source/DevData.mc; then
+            echo "PREVIEW is true in a tagged release"; exit 1
+          fi

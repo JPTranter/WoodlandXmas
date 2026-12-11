@@ -14,7 +14,6 @@ import os
 import re
 import subprocess
 import sys
-import time
 
 from PIL import Image, ImageDraw
 
@@ -26,19 +25,46 @@ OUT = os.path.join(ROOT, "out")
 # MIN = the shortest/narrowest sensible reading, MAX = the widest/worst case the display must survive.
 PROFILES = {
     "min": {
-        "TIME": '"00:00"', "DATE": '"Mon 1"', "HR": "42", "STEPS": "0", "DIST": "0",
-        "ZONE": "0", "BATTERY": "0", "STRESS": "0",
-        "SUNRISE": '"04:59"', "SUNSET": '"16:59"', "WEATHER": "-99", "UNREAD": "false",
+        "TIME": '"00:00"',
+        "DATE": '"Mon 1"',
+        "HR": "42",
+        "STEPS": "0",
+        "DIST": "0",
+        "ZONE": "0",
+        "BATTERY": "0",
+        "STRESS": "0",
+        "SUNRISE": '"04:59"',
+        "SUNSET": '"16:59"',
+        "WEATHER": "-99",
+        "UNREAD": "false",
     },
     "mid": {
-        "TIME": '"12:34"', "DATE": '"Wed 15"', "HR": "120", "STEPS": "12345", "DIST": "1234000",
-        "ZONE": "3", "BATTERY": "55", "STRESS": "50",
-        "SUNRISE": '"06:12"', "SUNSET": '"18:47"', "WEATHER": "210", "UNREAD": "true",
+        "TIME": '"12:34"',
+        "DATE": '"Wed 15"',
+        "HR": "120",
+        "STEPS": "12345",
+        "DIST": "1234000",
+        "ZONE": "3",
+        "BATTERY": "55",
+        "STRESS": "50",
+        "SUNRISE": '"06:12"',
+        "SUNSET": '"18:47"',
+        "WEATHER": "210",
+        "UNREAD": "true",
     },
     "max": {
-        "TIME": '"23:59"', "DATE": '"Sun 31"', "HR": "199", "STEPS": "98765", "DIST": "9990000",
-        "ZONE": "5", "BATTERY": "100", "STRESS": "100",
-        "SUNRISE": '"07:59"', "SUNSET": '"21:59"', "WEATHER": "459", "UNREAD": "true",
+        "TIME": '"23:59"',
+        "DATE": '"Sun 31"',
+        "HR": "199",
+        "STEPS": "98765",
+        "DIST": "9990000",
+        "ZONE": "5",
+        "BATTERY": "100",
+        "STRESS": "100",
+        "SUNRISE": '"07:59"',
+        "SUNSET": '"21:59"',
+        "WEATHER": "459",
+        "UNREAD": "true",
     },
 }
 
@@ -62,17 +88,26 @@ def main():
 
     original = open(DEVDATA, encoding="utf-8").read()
     if "const PREVIEW = true;" not in original:
-        raise SystemExit("DevData.PREVIEW is not true - a preview sweep must not touch a release fixture")
+        raise SystemExit(
+            "DevData.PREVIEW is not true - a preview sweep must not touch a release fixture"
+        )
     names = [a.only] if a.only else ["min", "mid", "max"]
     shots = []
     try:
         for name in names:
             open(DEVDATA, "w", encoding="utf-8", newline="\n").write(
-                apply_profile(original, PROFILES[name]))
+                apply_profile(original, PROFILES[name])
+            )
             print("--- %s ---" % name, flush=True)
             out = os.path.join(OUT, "sweep_%s.png" % name)
-            cmd = [sys.executable, os.path.join(HERE, "capture_face.py"), "--out", out,
-                   "--settle", str(a.settle)]
+            cmd = [
+                sys.executable,
+                os.path.join(HERE, "capture_face.py"),
+                "--out",
+                out,
+                "--settle",
+                str(a.settle),
+            ]
             if not a.no_build:
                 cmd.append("--push")
             subprocess.run(cmd, check=True, cwd=ROOT)
@@ -89,8 +124,9 @@ def main():
     w, h = ims[0][1].size
     scale = 2
     gap, label = 12, 22
-    sheet_img = Image.new("RGB", (len(ims) * (w * scale + gap) + gap, h * scale + label + gap * 2),
-                          (18, 18, 18))
+    sheet_img = Image.new(
+        "RGB", (len(ims) * (w * scale + gap) + gap, h * scale + label + gap * 2), (18, 18, 18)
+    )
     d = ImageDraw.Draw(sheet_img)
     x = gap
     for name, im in ims:

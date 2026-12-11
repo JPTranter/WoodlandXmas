@@ -42,9 +42,12 @@ def digest(path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
-    ap.add_argument("--prg", default=DEFAULT_PRG,
-                    help="build to install (default: release/LcdReadouts.prg). Use it to install the "
-                         "hue probe (ciq/out/HueProbe.prg) without replacing the face.")
+    ap.add_argument(
+        "--prg",
+        default=DEFAULT_PRG,
+        help="build to install (default: release/LcdReadouts.prg). Use it to install the "
+        "hue probe (ciq/out/HueProbe.prg) without replacing the face.",
+    )
     args = ap.parse_args()
     prg = os.path.abspath(args.prg)
 
@@ -65,7 +68,10 @@ def main():
         shutil.copy2(prg, target)
         ok = digest(prg) == digest(target)
         print("  copied to", target)
-        print("  size %d bytes, checksum %s" % (os.path.getsize(target), "matches" if ok else "MISMATCH"))
+        print(
+            "  size %d bytes, checksum %s"
+            % (os.path.getsize(target), "matches" if ok else "MISMATCH")
+        )
         if not ok:
             return 4
     return 0

@@ -17,7 +17,7 @@ from PIL.Image import Resampling
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import make_bevel_font as M          # noqa: E402
+import make_bevel_font as M  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
 FONT = r"C:\Users\jptra\Projects\VenuSq2Readouts\gen\fonts-src\Urbanist.ttf"
@@ -32,25 +32,41 @@ FONT = r"C:\Users\jptra\Projects\VenuSq2Readouts\gen\fonts-src\Urbanist.ttf"
 PANEL_H = 360.0
 RUNS = [
     # label, string, design ink box (x0, y0, x1, y1), ink height as % of panel height
-    ("battery",   "80%",      (253, 35, 289, 48),   5.00),
-    ("date",      "Wed 31",   (113, 59, 202, 79),   5.83),
-    ("clock",     "23:59",    (48, 101, 270, 166),  18.33),
-    ("hr",        "140",      (45, 193, 101, 218),  7.22),
-    ("hr-unit",   "bpm",      (109, 205, 145, 222), 5.00),
-    ("steps",     "45,678",   (46, 244, 125, 267),  6.67),
-    ("dist",      "99.9",     (195, 244, 245, 262), 5.28),
-    ("dist-unit", "km",       (254, 249, 277, 262), 3.89),
-    ("temp",      "21.0",     (124, 281, 170, 298), 5.00),
-    ("temp-unit", "°C",  (178, 284, 196, 298), 4.17),
-    ("rise",      "06:12",    (41, 306, 104, 323),  5.00),
-    ("set",       "18:47",    (216, 306, 278, 323), 5.00),
+    ("battery", "80%", (253, 35, 289, 48), 5.00),
+    ("date", "Wed 31", (113, 59, 202, 79), 5.83),
+    ("clock", "23:59", (48, 101, 270, 166), 18.33),
+    ("hr", "140", (45, 193, 101, 218), 7.22),
+    ("hr-unit", "bpm", (109, 205, 145, 222), 5.00),
+    ("steps", "45,678", (46, 244, 125, 267), 6.67),
+    ("dist", "99.9", (195, 244, 245, 262), 5.28),
+    ("dist-unit", "km", (254, 249, 277, 262), 3.89),
+    ("temp", "21.0", (124, 281, 170, 298), 5.00),
+    ("temp-unit", "°C", (178, 284, 196, 298), 4.17),
+    ("rise", "06:12", (41, 306, 104, 323), 5.00),
+    ("set", "18:47", (216, 306, 278, 323), 5.00),
 ]
 
-OPTS = dict(top=M.hex_rgb("#E1C48D"), mid=M.hex_rgb("#E9CC96"), bottom=M.hex_rgb("#B29055"),
-            spec=M.hex_rgb("#FFF7D6"), dark=M.hex_rgb("#593717"), bevel=True,
-            shadow=M.hex_rgb("#0A0A06"), shadow_alpha=250, shadow_dx=2, shadow_dy=5, shadow_blur=3.6,
-            outline=True, outline_px=2, outline_blur=1.3, outline_strength=0.95, outline_colour=(18, 10, 4),
-            bevel_px=1, emboss=True, emboss_k=0.35)
+OPTS = dict(
+    top=M.hex_rgb("#E1C48D"),
+    mid=M.hex_rgb("#E9CC96"),
+    bottom=M.hex_rgb("#B29055"),
+    spec=M.hex_rgb("#FFF7D6"),
+    dark=M.hex_rgb("#593717"),
+    bevel=True,
+    shadow=M.hex_rgb("#0A0A06"),
+    shadow_alpha=250,
+    shadow_dx=2,
+    shadow_dy=5,
+    shadow_blur=3.6,
+    outline=True,
+    outline_px=2,
+    outline_blur=1.3,
+    outline_strength=0.95,
+    outline_colour=(18, 10, 4),
+    bevel_px=1,
+    emboss=True,
+    emboss_k=0.35,
+)
 
 
 # the design's colon is heavier than Urbanist's: 14 px dots against 11, so that run is set 27 % larger
@@ -64,7 +80,7 @@ RUN_DIL = {"clock": 1}
 RUN_DILATE = {}
 # a dilated glyph gets taller, and the auto-fit below would shrink the font to cancel that out, so this
 # run keeps its design ink height and is allowed to grow
-NO_FIT = set()   # auto-fit handles every run now that dilation survives the crop
+NO_FIT = set()  # auto-fit handles every run now that dilation survives the crop
 
 
 def bright_box(c):
@@ -115,13 +131,19 @@ def main():
 
     # the design's run boxes include its own shadow; fit the INK to the design's bright ink, not the box
     nb3 = np.array(Image.open(os.path.join(ROOT, "docs", "layers", "text_1x.png")).convert("RGBA"))
+
     def design_ink(x0, y0, x1, y1):
-        sub = nb3[y0:y1 + 1, x0:x1 + 1]
+        sub = nb3[y0 : y1 + 1, x0 : x1 + 1]
         m = (sub[..., 3] > 200) & (sub[..., :3].mean(2) > 120)
         ys, xs = np.where(m)
         if not len(ys):
             return None
-        return x0 + xs.min(), y0 + ys.min(), int(xs.max() - xs.min() + 1), int(ys.max() - ys.min() + 1)
+        return (
+            x0 + xs.min(),
+            y0 + ys.min(),
+            int(xs.max() - xs.min() + 1),
+            int(ys.max() - ys.min() + 1),
+        )
 
     layer = Image.new("RGBA", (320, 360), (0, 0, 0, 0))
     rows = []
@@ -147,21 +169,42 @@ def main():
         glyphs, gdx, gdy, gwide, ghigh = render_at(s, ih, opts, fit=label not in NO_FIT)
         # a scaled run is centred in its own box
         # centre on the design's ink centre, sit the ink bottom on the design's ink bottom
-        gw = gwide      # the BRIGHT ink, not the composite: the shadow is not ink
+        gw = gwide  # the BRIGHT ink, not the composite: the shadow is not ink
         gh = ghigh
         # CENTRED on the design's ink box, both axes: a wider string grows out from the same centre
         px = ix0 + (iw - gw) // 2
         py = iy0 + (ih - gh) // 2
         layer.alpha_composite(glyphs, (max(px - gdx, 0), max(py - gdy, 0)))
-        rows.append((label, s, (ix0, iy0, ix0 + iw - 1, iy0 + ih - 1), glyphs.width - gdx, glyphs.height - gdy))
+        rows.append(
+            (
+                label,
+                s,
+                (ix0, iy0, ix0 + iw - 1, iy0 + ih - 1),
+                glyphs.width - gdx,
+                glyphs.height - gdy,
+            )
+        )
 
     layer.save(a.out)
-    print("%-8s %-10s %-22s %-14s %s" % ("group", "string", "NB3 box (x0 y0 x1 y1)", "NB3 w x h", "mine ink w x h"))
+    print(
+        "%-8s %-10s %-22s %-14s %s"
+        % ("group", "string", "NB3 box (x0 y0 x1 y1)", "NB3 w x h", "mine ink w x h")
+    )
     for label, s, (x0, y0, x1, y1), w, h in rows:
         bw, bh = x1 - x0 + 1, y1 - y0 + 1
-        print("%-8s %-10s %-22s %3d x %-3d     %3d x %-3d  %s"
-              % (label, s, "%d %d %d %d" % (x0, y0, x1, y1), bw, bh, w, h,
-                 "ok" if abs(h - bh) <= 2 else "h off by %+d" % (h - bh)))
+        print(
+            "%-8s %-10s %-22s %3d x %-3d     %3d x %-3d  %s"
+            % (
+                label,
+                s,
+                "%d %d %d %d" % (x0, y0, x1, y1),
+                bw,
+                bh,
+                w,
+                h,
+                "ok" if abs(h - bh) <= 2 else "h off by %+d" % (h - bh),
+            )
+        )
 
     # side-by-side + overlay, on the plate so the metal reads
     plate = Image.open(os.path.join(ROOT, "docs", "layers", "plate_1x.png")).convert("RGBA")
@@ -175,6 +218,7 @@ def main():
 
     left = on_plate(nb3)
     right = on_plate(layer)
+
     # overlay: NB3 in cyan, mine in red, both at 55 % - coincidence reads grey, mismatch shows both colours
     def tinted(lay, colour):
         arr = np.array(lay)
@@ -182,6 +226,7 @@ def main():
         out[..., 0], out[..., 1], out[..., 2] = colour
         out[..., 3] = (arr[..., 3] > 40) * 150
         return Image.fromarray(out)
+
     over = Image.new("RGBA", (320, 360), (0, 0, 0, 0))
     over.alpha_composite(plate)
     over.alpha_composite(tinted(nb3, (0, 220, 220)))
@@ -191,7 +236,9 @@ def main():
     sheet = Image.new("RGB", (3 * 320 * Z + 40, 360 * Z + 40), (22, 22, 22))
     d = ImageDraw.Draw(sheet)
     lf = ImageFont.truetype(FONT, 20)
-    for i, (title, im) in enumerate([("NB3 text layer", left), ("mine", right), ("NB3 cyan / mine red", over)]):
+    for i, (title, im) in enumerate(
+        [("NB3 text layer", left), ("mine", right), ("NB3 cyan / mine red", over)]
+    ):
         x = 10 + i * (320 * Z + 10)
         d.text((x, 8), title, font=lf, fill=(235, 235, 235))
         sheet.paste(im.convert("RGB").resize((320 * Z, 360 * Z), Resampling.NEAREST), (x, 34))

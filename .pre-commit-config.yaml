@@ -1,0 +1,21 @@
+# Guards every commit makes, locally. Install once with: pre-commit install
+#
+# The signing key (ciq/keys/developer_key.der) and the release artefacts are gitignored and are NOT
+# scanned by gitleaks as content, because a committed private key is the one mistake that cannot be
+# undone by a later commit - it has to be rotated.
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.28.0
+    hooks:
+      - id: gitleaks
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-merge-conflict
+      - id: detect-private-key
+      - id: check-added-large-files
+        args: ["--maxkb=6000"]
