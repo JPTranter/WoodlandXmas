@@ -49,8 +49,9 @@ GROUPS = [
 
 OPTS = dict(top=M.hex_rgb("#E1C48D"), mid=M.hex_rgb("#E9CC96"), bottom=M.hex_rgb("#B29055"),
             spec=M.hex_rgb("#FFF7D6"), dark=M.hex_rgb("#593717"), bevel=True,
-            shadow=M.hex_rgb("#1E1206"), shadow_alpha=120, shadow_dx=1, shadow_dy=2, shadow_blur=1.2,
-            bevel_px=1, emboss=True, emboss_k=0.6)
+            shadow=M.hex_rgb("#0A0A06"), shadow_alpha=250, shadow_dx=2, shadow_dy=5, shadow_blur=3.6,
+            outline=True, outline_px=2, outline_blur=1.3, outline_strength=0.95, outline_colour=(18, 10, 4),
+            bevel_px=1, emboss=True, emboss_k=0.35)
 
 
 # the design's colon is heavier than Urbanist's: 14 px dots against 11, so that run is set 27 % larger
@@ -67,7 +68,17 @@ RUN_DILATE = {"clock-c": 2}
 NO_FIT = set()   # auto-fit handles every run now that dilation survives the crop
 
 
+def bright_box(c):
+    """The GLYPH's ink box inside a composite that also carries a shadow."""
+    a = np.array(c)
+    m = (a[..., 3] > 200) & (a[..., :3].mean(2) > 120)
+    ys, xs = np.where(m)
+    return int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())
+
+
 def render_at(string, box_h, opts, tol=1, fit=True):
+    """Returns (composite, dx, dy): the composite keeps the shadow, dx/dy are where the INK starts,
+    so the caller pastes at (box_x - dx, box_y - dy) and the shadow is free to overflow the box."""
     inst = opts.get("instance", "Medium")
     """Render the glyphs so their FINAL box height (bevel + shadow included) equals box_h."""
     ink_h = box_h
@@ -78,14 +89,17 @@ def render_at(string, box_h, opts, tol=1, fit=True):
             c = M.compose(string, font, opts)
             arr = np.array(c)
             ys, xs = np.where(arr[..., 3] > 8)
-            return c.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
+            c = c.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
+            bx0, by0, _, _ = bright_box(c)
+            return c, bx0, by0
         font = M.load_font(FONT, ink_h, inst)
         c = M.compose(string, font, opts)
         arr = np.array(c)
         ys, xs = np.where(arr[..., 3] > 8)
         box = c.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
-        best = box
-        d = box.height - box_h
+        bx0, by0, bx1, by1 = bright_box(box)
+        best = (box, bx0, by0)
+        d = (by1 - by0 + 1) - box_h
         if abs(d) <= tol:
             break
         ink_h -= d
@@ -100,10 +114,21 @@ def main():
     ap.add_argument("--zoom", type=int, default=3)
     a = ap.parse_args()
 
+    # the design's run boxes include its own shadow; fit the INK to the design's bright ink, not the box
+    nb3 = np.array(Image.open(os.path.join(ROOT, "docs", "layers", "text_1x.png")).convert("RGBA"))
+    def design_ink(x0, y0, x1, y1):
+        sub = nb3[y0:y1 + 1, x0:x1 + 1]
+        m = (sub[..., 3] > 200) & (sub[..., :3].mean(2) > 120)
+        ys, xs = np.where(m)
+        if not len(ys):
+            return None
+        return x0 + xs.min(), y0 + ys.min(), int(xs.max() - xs.min() + 1), int(ys.max() - ys.min() + 1)
+
     layer = Image.new("RGBA", (320, 360), (0, 0, 0, 0))
     rows = []
     for label, s, (x0, y0, x1, y1) in GROUPS:
-        ih = y1 - y0 + 1
+        ink = design_ink(x0, y0, x1, y1)
+        ih, px0, py0 = (ink[3], ink[0], ink[1]) if ink else (y1 - y0 + 1, x0, y0)
         scale = RUN_SCALE.get(label, 1.0)
         if scale != 1.0:
             ih = int(round(ih * scale))
@@ -118,15 +143,14 @@ def main():
             opts["mask_dilate"] = RUN_DILATE[label]
         if label in RUN_DIL:
             opts["mask_dilate"] = RUN_DIL[label]
-        glyphs = render_at(s, ih, opts, fit=label not in NO_FIT)
+        glyphs, gdx, gdy = render_at(s, ih, opts, fit=label not in NO_FIT)
         # a scaled run is centred in its own box
-        gx = x0 + ((x1 - x0 + 1) - glyphs.width) // 2
-        gy = y0 + ((y1 - y0 + 1) - glyphs.height) // 2
-        layer.alpha_composite(glyphs, (max(gx, 0), max(gy, 0)))
-        rows.append((label, s, (x0, y0, x1, y1), glyphs.width, glyphs.height))
+        # align the INK to the design's box; the shadow is free to fall outside it
+        layer.alpha_composite(glyphs, (max(px0 - gdx, 0), max(py0 - gdy, 0)))
+        rows.append((label, s, (x0, y0, x1, y1), glyphs.width - gdx, glyphs.height - gdy))
 
     layer.save(a.out)
-    print("%-8s %-10s %-22s %-14s %s" % ("group", "string", "NB3 box (x0 y0 x1 y1)", "NB3 w x h", "mine w x h"))
+    print("%-8s %-10s %-22s %-14s %s" % ("group", "string", "NB3 box (x0 y0 x1 y1)", "NB3 w x h", "mine ink w x h"))
     for label, s, (x0, y0, x1, y1), w, h in rows:
         bw, bh = x1 - x0 + 1, y1 - y0 + 1
         print("%-8s %-10s %-22s %3d x %-3d     %3d x %-3d  %s"

@@ -67,3 +67,25 @@ dilation, values and small runs SemiBold.** Re-measured against the design's own
 `emboss_variants.png` is the four-way test that chose it (design / soft emboss / emboss + rim / Bold + rim);
 `final_vs_design.png` is the composite against the design. Still open: the design's brass chrome (ours is black
 line art, to be recoloured at build) and its harder outer contour on the glyphs.
+
+## The drop shadow: three bugs deep — fixed 2026-12-11
+
+"Not enough of a drop shadow" was three separate faults, each hiding the next:
+
+1. **The shadow's canvas was a fixed 8 px** larger than the mask. Once `dy` and blur grew past that, the tail
+   was clipped: the shadow ended 4 rows below the glyph where the design's runs to 8.
+2. **The auto-fit measured the shadow as ink.** It fitted the composed ALPHA height to the run box, so a bigger
+   shadow just shrank the glyph — the shadow could never grow. It now fits the BRIGHT ink and lets the shadow
+   overflow the box.
+3. **The run boxes include the design's own shadow.** Fitting ink to the box made every glyph ~3 px too tall
+   and pushed its bottom below the design's. The target is now the design's bright ink box, not the run box.
+
+The design's shadow, measured below the clock at x = 250 from y164 (delta against the plate):
+`+35, −23, −52, −37, −33, −22, −16, −10, 0` — peak −52 at 2 rows, gone by 8.
+Mine now: peak −38 at the first shadow row, reaching 5 rows, with a soft 2 px halo contour (dilate 2, blur 1.3,
+`#120A04`) beneath it. Shadow settings: colour `#0A0A06`, alpha 250, offset +2 / +5, blur 3.6.
+
+The remaining gap is softness, not reach: the design's shadow hugs the stroke and its highlight edge is softer
+than mine. The composite against the design now measures mean Δ 19.6 / 255, 76 % of pixels within 24.
+
+`shadow_zoom.png` is the 4× clock and `140 bpm` comparison; `final_vs_design.png` the whole face.

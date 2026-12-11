@@ -129,44 +129,61 @@ def emboss_shade(mask, fill_rgb, spec, dark, k=0.55, radius=0.8):
 
 
 def soft_shadow(mask, colour, alpha, dx, dy, blur):
-    m = Image.new("L", (mask.width + 8, mask.height + 8), 0)
-    m.paste(mask, (4 + dx, 4 + dy))
+    """Pad to the shadow's own reach: a fixed 8 px canvas clipped the tail as soon as dy/blur grew."""
+    pad = int(max(4, abs(dx), abs(dy)) + 3 * max(float(blur), 1.0) + 4)
+    m = Image.new("L", (mask.width + 2 * pad, mask.height + 2 * pad), 0)
+    m.paste(mask, (pad + dx, pad + dy))
     m = m.filter(ImageFilter.GaussianBlur(blur))
     a = m.point(lambda v: int(v * alpha / 255))
     rgb = Image.new("RGBA", m.size, colour + (0,))
     rgb.putalpha(a)
-    return rgb, (4, 4)
+    return rgb, pad
 
 
 def compose(text, font, opts):
     mask = mask_of(text, font)
+    shadow_img, shadow_pad = (None, 0)
+    if opts["shadow_alpha"]:
+        shadow_img, shadow_pad = soft_shadow(mask, opts["shadow"], opts["shadow_alpha"],
+                                             opts["shadow_dx"], opts["shadow_dy"], opts["shadow_blur"])
     if opts.get("mask_dilate"):
         dil = int(opts["mask_dilate"])
         # the mask is cropped tight, so a filter cannot grow past the crop: pad, filter, re-crop
         pad = 2 * dil + 2
         grow = ImageOps.expand(mask, border=pad, fill=0).filter(ImageFilter.MaxFilter(2 * dil + 1))
         mask = grow.crop(grow.getbbox())
-    w, h = mask.width + 16, mask.height + 16
-    canvas = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    if opts["shadow_alpha"]:
-        sh, off = soft_shadow(mask, opts["shadow"], opts["shadow_alpha"],
-                              opts["shadow_dx"], opts["shadow_dy"], opts["shadow_blur"])
-        canvas.alpha_composite(sh, off)
+    B = 8 + shadow_pad
+    canvas = Image.new("RGBA", (mask.width + 2 * B, mask.height + 2 * B), (0, 0, 0, 0))
+    if shadow_img is not None:
+        canvas.alpha_composite(shadow_img, (B - shadow_pad, B - shadow_pad))
     stops = [(0.0, opts["top"])]
     if opts.get("mid"):
         stops.append((0.40, opts["mid"]))
     stops.append((1.0, opts["bottom"]))
     fill = gradient_fill(mask, stops, opts.get("texture"))
-    canvas.alpha_composite(fill, (8, 8))
+    if opts.get("outline"):
+        # the design's contour is a SOFT halo, not a hard ring: dilate, blur, and let the fill sit on top.
+        # A hard 1 px ring reads as a sticker outline; a blurred one reads as carved metal standing off wood.
+        dil = int(opts.get("outline_px", 2))
+        pad = 2 * dil + 4
+        grow = ImageOps.expand(mask, border=pad, fill=0).filter(ImageFilter.MaxFilter(2 * dil + 1))
+        if opts.get("outline_blur"):
+            grow = grow.filter(ImageFilter.GaussianBlur(float(opts["outline_blur"])))
+        ring = np.array(grow, np.uint8)
+        oc = opts.get("outline_colour", (20, 11, 5))
+        o = np.zeros((ring.shape[0], ring.shape[1], 4), np.uint8)
+        o[..., 0], o[..., 1], o[..., 2] = oc
+        o[..., 3] = (ring.astype(np.float32) * float(opts.get("outline_strength", 0.95))).astype(np.uint8)
+        canvas.alpha_composite(Image.fromarray(o, "RGBA"), (B - pad, B - pad))
     if opts.get("emboss"):
         shaded = emboss_shade(mask, fill, opts["spec"], opts["dark"], opts.get("emboss_k", 0.55))
-        canvas.alpha_composite(shaded, (8, 8))
+        canvas.alpha_composite(shaded, (B, B))
         if opts.get("bevel"):
             bv = bevel(mask, opts["spec"], opts["dark"], opts.get("bevel_px", 1))
-            canvas.alpha_composite(bv, (8, 8))
+            canvas.alpha_composite(bv, (B, B))
     elif opts["bevel"]:
         bv = bevel(mask, opts["spec"], opts["dark"], opts.get("bevel_px", 1))
-        canvas.alpha_composite(bv, (8, 8))
+        canvas.alpha_composite(bv, (B, B))
     return canvas
 
 
