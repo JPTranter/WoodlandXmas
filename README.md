@@ -1,24 +1,185 @@
-# Woodland Xmas
+# WoodlandXmas
 
-A Garmin Connect IQ watch face for the Venu Sq 2 (320 × 360), built from the "wood / pine-leaf Christmas"
-design generated with Nano Banana 3 on 2026-12-11.
+A winter-forest watch face for the **Garmin Venu Sq 2** (320 × 360), and the record of how it was made: from a
+single generated panel of artwork to a signed release that reads the watch's own sensors.
 
-    python tools/make.py build          # build for the simulator (venusq2m)
-    python tools/make.py sim            # build, push to the simulator, capture the panel
-    python tools/make.py verify         # measure a capture against the design panel
-    python tools/make.py push           # copy the release build to a connected watch
+Everything below happened in that order, and each step left the image or the number that justified the next
+one. Where a step went wrong, the wrong version is shown, because that is what the fix was measured against.
 
-Design target: `docs/design/woodfloor_panel_2.png` (1:1 panel) and its 2× copy. That panel is the SPEC —
-palette, rows, ornament and field shapes come from it, measured, never eyeballed.
+---
 
-## State at the first commit
+## 1. Concept: a panel, not a spec
 
-The project builds. Its `source/` is the working machinery lifted from `VenuSq2Readouts` (view, layout,
-segment drawing, fonts, simulator capture) so the build and the capture loop are proven from commit one.
-**The skin still draws the previous face**; the wood design is wired in stage by stage — see `docs/PLAN.md`.
+The starting point was one flat image — a "wood and pine-leaf Christmas" panel, 320 × 360, generated as a
+design target. It is the SPEC: its palette, its row positions and its ornament are the contract, and every
+later number is measured from it rather than invented.
 
-- `docs/SPEC.md` — the target: palette, measured rows, every readout with its measured size, the ink floor.
-- `docs/PLAN.md` — the build-up order, with the gate that has to pass at each stage.
+![The concept panel](docs/images/01-concept_reference.png)
 
-Watch out: this is a device face. An element that looks right at 2× is judged at 1:1 on a 320 × 360
-capture, and the ink floor is 26 watch px for a reading, 30–32 px for a primary value, 62 px for the clock.
+Reading it gave the palette (`#ECD39F` ink mean, a muted `#78432D` for the holly red, the plate's brown
+family), the row bands (date 56–79, clock 100–143, values 244–261, and so on), and the problem that shaped the
+whole project: **the model drew every value at 20–24 px, under the 26 px floor** a reading needs to be legible
+at arm's length. So the panel could supply the look, but not the sizes.
+
+`docs/SPEC.md` is where that reading lives — including the twelve readouts and the size each must be re-set to.
+
+## 2. Splitting the drawing into layers
+
+A face cannot use a still: the values change, so the artwork had to become parts. The panel was cut into
+`plate`, `chrome`, `icons`, `accents` and `text`, and each part was checked against the panel it came from.
+
+![The design panel against the assembled face](docs/images/02-layers_vs_face.png)
+
+*The design panel (left, blue outline) against the assembled face (right): every derived layer was checked against the drawing it came from before the next one was added.*
+
+The rule that came out of this step: **a layer is not a position**. Deriving a layer tells you what a part
+looks like, never where it goes — placement is a number in `XLayout.mc`, measured on a 1:1 capture. And text
+lifted out of the artwork is *reference*, never an asset: it gives the font, weight, tracking and the position
+each value occupies, while the shipped glyphs are rendered fresh from that font (next step).
+
+## 3. Type from the artwork, not from a font file
+
+The face does not use a `.fnt` atlas. An atlas is alpha-only, so it cannot carry the ink's metal treatment —
+the bevel, the outline, the drop shadow that make the numbers look stamped into the wood. Every reading is
+therefore a **per-glyph bitmap**, rendered from the design's own type face at the exact ink height it must ship
+at.
+
+![The four type treatments](docs/images/03-type_bevel.png)
+
+*The treatment proved in four steps: (A) flat ink such as `drawText` gives, (B) gradient, (C) gradient with a 1 px bevel, (D) bevel plus a soft shadow — D is what ships.*
+
+`gen/make_xmas_glyphs.py` builds five atlases (time 66 px, value 26, small 21, unit 13, battery 17) and writes
+the metric tables the view consumes. The treatment is measured, not tuned by eye: the bevel width, the emboss
+polarity and the shadow offset were each proved against the artwork before being adopted.
+
+## 4. First assembly, and the two things it got wrong
+
+With the plate, the chrome, the capsules, the rail and the glyph atlas in place, the face drew for the first
+time. This is that render:
+
+![The first assembly](docs/images/04-first_assembly.png)
+
+Two faults are visible, and both are the reason the rest of the project is built around measurement:
+
+1. **The units float.** `bpm`, `km` and `°C` hang below the digits they belong to. Every run had been placed
+   by its *ink top*, so when an atlas was re-sized the ink grew downward and the bottom left the design's row.
+2. **The body battery is a fill.** The rail carried eleven pre-rendered levels, so the arc was either lit
+   left-to-right or shown as a still — the circle was baked in at whichever position the artist drew it.
+
+## 5. Placing by baseline, and the trap inside the measurement
+
+The fix for the units was structural: **place by baseline** — `y = BOTTOM − INK(atlas)` — with the bottoms
+taken from the design's own per-element boxes. Re-sizing an atlas then moves the ink *up* and leaves the
+bottom where the design put it.
+
+Measuring those boxes surfaced a trap worth writing down:
+
+| element | design box | baseline used |
+|---|---|---|
+| battery `80%` | 34–50 | 50 |
+| date | 58–81 | 81 |
+| clock | 100–167 | 167 |
+| HR digits | 193–220 | 220 |
+| `bpm` | 204–224 | 224 |
+| steps `45,678` | 243–268 | **264** |
+| distance `99.9` + `km` | 243–264 | 264 |
+| temperature | 280–300 | 300 |
+| sunrise / sunset | 305–325 | 325 |
+
+**A bottom measured with a descender is not a baseline.** The comma in `45,678` reaches 268 while the digits
+it sits under end at 264 — aligning every row to the raw band bottom lifted the numbers 4 px. The gate that
+now enforces this, `gen/row_bottoms.py`, compares all twelve runs against that table on a 1:1 capture and fails
+past 2 px.
+
+## 6. The body battery became a rail and a circle
+
+The eleven-level arc was replaced with one rail plus a drawn marker:
+
+![The rail and its circle](docs/images/05-battery_rail.png)
+
+- The artwork's own marker was lifted out of the rail by mirroring the rail's columns over the hole, so the
+  outline and mid line survive intact.
+- The mid line was fitted as a circle — **centre (81.4, 158.7), R 149.9, −121.7° to −57.8°, residual mean
+  0.98 px** — and the view paints a filled circle on that path at the battery's fraction.
+- The rail is drawn **10 % smaller** than the artwork's box (148 × 34 against 164 × 38), scaled about its
+  centre so it stays where it sat.
+- The mid line **attenuates at the circle**: lit up to the reading, dim after it. The artwork had that boundary
+  frozen where its marker was drawn, which read as a colour step in an otherwise empty rail.
+
+Two of my own mistakes live in this step and are worth keeping: the marker first rendered teal because
+`dc.setColor` takes `0xRRGGBB` and I handed it an RGB565 word; and the travelled line drew one long chord
+across the whole face because its pen started at the fitted circle's angle 0 instead of the rail's start
+angle. The first was caught in a render, the second by a baseline gate reporting a line where no text was.
+
+## 7. Extremes, because the fixture is the easy case
+
+A layout that is right at one set of values can still break at 0 or at 199 bpm. `tools/sweep_values.py` renders
+the minimum, middle and maximum of every reading and assembles the sheet:
+
+![Minimum, middle and maximum](docs/images/06-extremes.png)
+
+- **MIN** — `Mon 1`, `00:00`, 42 bpm, 0 steps, 0.0 km, −9.9 °C, 0 %: marker at the rail's left end, capsules
+  unlit, no envelope.
+- **MID** — `Wed 15`, `12:34`, 120 bpm, 12,345, 12.3 km, 21.0 °C, 55 %.
+- **MAX** — `Sun 31`, `23:59`, 199 bpm, 98,765, 99.9 km, 45.9 °C, 100 %: marker at the right end, all capsules
+  lit.
+
+All twelve runs sit within 2 px of their design baselines at all three extremes.
+
+## 8. Reading the watch, not a fixture
+
+Up to this point the face drew development constants, so a release would have shown `12:34` on a wrist forever.
+The readings now come from `XData.read()` — clock and date from `System`, heart rate from `Activity`, steps,
+distance and stress from `ActivityMonitor`, the zone from `UserProfile.getHeartRateZones`, battery from
+`getSystemStats`, temperature in tenths with statute conversion, sunrise and sunset from `Weather` with a NOAA
+fallback, and the mail mark from the notification complication. They are cached per minute, so a per-second
+redraw does not re-read the sensors.
+
+![The release build reading the simulator](docs/images/07-real_data.png)
+
+That render is the release build in the simulator: `07:02`, `Sat 12`, 0 bpm, 0 steps, 0.0 km, 8.0 °C, 50 % —
+the zeros are the simulator having no sensors. Sunrise and sunset are blank here for the same reason: no
+location, no sun times. On the watch they fill from the phone's position.
+
+## 9. The face
+
+![The face](docs/images/08-final.png)
+
+## Install
+
+1. Connect the watch by USB — it mounts as a drive with a `GARMIN\APPS` folder.
+2. Copy `WoodlandXmas.prg` from a release into `GARMIN\APPS`.
+3. Pick **WoodlandXmas** from the watch's app list, or set it as the watch face.
+
+`WoodlandXmas.iq` is the store-style bundle of the same build. Released images contain no signing key and no
+fixture values: `DevData.PREVIEW` must be `false`, and CI refuses to tag one that is not.
+
+## Building and checking it
+
+Needs the Connect IQ SDK and a developer key. The key is **gitignored and must stay that way** — a committed
+key cannot be un-leaked by a later commit, only rotated; this repository's history was rewritten with
+`git filter-repo` to purge one before it was ever published.
+
+```
+python tools/make.py build            # simulator build -> ciq/out/WoodlandXmas.prg
+python tools/make.py sim              # build, push to the simulator, capture 1:1
+python tools/capture_face.py --push   # capture only (finds the panel by wood density)
+python tools/sweep_values.py          # min / mid / max of every reading, one sheet
+python gen/row_bottoms.py --capture out/face.png   # baseline gate: 12 runs against the design
+python tools/make.py build --release  # release/WoodlandXmas.prg + .iq (refuses while PREVIEW is true)
+python tools/release.py --version v0.1.0
+```
+
+The glyph generator also needs the design's type face (Urbanist) at the path in `gen/make_xmas_glyphs.py`.
+That font is not redistributable, so glyph regeneration and its determinism check run only on a machine that
+has it; the accents generator reads tracked artwork and is checked on every push.
+
+## Guarded by
+
+- **Every commit, locally:** `pre-commit install` → gitleaks, private-key detection, trailing whitespace,
+  large-file check.
+- **Every push and PR, in CI:** gitleaks over the **full history** (a key deleted later is still leaked),
+  `black` + `flake8`, accents-table determinism, and hygiene rules that fail on a tracked signing key, a
+  committed `.prg`/`.iq`, or a `PREVIEW` build behind a tag.
+- **Release:** cut locally, because CI must never hold the signing key — `tools/release.py` verifies a clean
+  tree, `PREVIEW = false`, builds, tags, publishes, and attaches both artefacts.
