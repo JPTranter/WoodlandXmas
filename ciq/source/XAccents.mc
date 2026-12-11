@@ -26,6 +26,9 @@ module XAccents {
     const ANG0 = -122;
     const ANG1 = -58;
     const MARK_R = 4;
+    const LINE_LIT = 0xC9AE85;
+    const LINE_DIM = 0x9F7F56;
+    const LINE_R = 2;
     const MARK_COLOUR = 0xCEB07D;
     const CAP_X = 165;
     const CAP_Y = 189;

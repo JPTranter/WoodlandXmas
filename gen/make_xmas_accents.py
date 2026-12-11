@@ -77,6 +77,27 @@ def main():
         clean[:, x] = a[:, src]
     # the mirror brings the rail's own mid-line dash phase with it, which is invisible at this size
 
+    # The artwork's mid line is BRIGHTER before the marker and dimmer after it - a progress boundary
+    # frozen where the marker used to be, which reads as a colour step in the middle of the rail. The
+    # view redraws the line, so both tones are measured here and the boundary is placed at the reading.
+    mid_mask = np.zeros_like(ink)
+    for xm in range(clean.shape[1]):
+        ysm = np.where(clean[:, xm, 3] > 40)[0]
+        if len(ysm) < 3:
+            continue
+        tm, bm = ysm.min(), ysm.max()
+        for ym in range(tm + 3, bm - 2):
+            if clean[ym, xm, 3] > 40:
+                mid_mask[ym, xm] = True
+    disc_mid_x = int(round((d_lo + d_hi) / 2.0))
+    xs_mid = np.arange(clean.shape[1])[None, :]
+    lit_px = clean[mid_mask & (xs_mid < disc_mid_x)][:, :3]
+    dim_px = clean[mid_mask & (xs_mid >= disc_mid_x)][:, :3]
+    line_lit = tuple(int(v) for v in lit_px.mean(0)) if len(lit_px) else (215, 192, 150)
+    line_dim = tuple(int(v) for v in dim_px.mean(0)) if len(dim_px) else (186, 157, 114)
+    print("mid line: lit %s (%d px), dim %s (%d px), boundary at x %d"
+          % (line_lit, len(lit_px), line_dim, len(dim_px), disc_mid_x))
+
     # the disc's colour is what the runtime marker is painted with
     disc_px = a[disc_rows[0]:disc_rows[-1] + 1, d_lo:d_hi + 1]
     disc_op = disc_px[disc_px[..., 3] > 200][:, :3]
@@ -165,6 +186,9 @@ def main():
               "    const ANG0 = %d;" % round(ang0),
               "    const ANG1 = %d;" % round(ang1),
               "    const MARK_R = %d;" % max(3, int(round(mark_r * (sx + sy) / 2.0))),
+              "    const LINE_LIT = 0x%02X%02X%02X;" % line_lit,
+              "    const LINE_DIM = 0x%02X%02X%02X;" % line_dim,
+              "    const LINE_R = 2;",
               # dc.setColor wants 0xRRGGBB, NOT an RGB565 word: a packed 565 value renders as a
               # completely different hue (marker rgb (206,176,125) is 0xCEB07D; packed 565 gave
               # 0x00CD8F and the marker drew teal-green on a gold rail).

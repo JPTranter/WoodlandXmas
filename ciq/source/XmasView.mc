@@ -74,7 +74,20 @@ class XmasView extends WatchUi.WatchFace {
         var pct = DevData.BATTERY;
         if (pct < 0) { pct = 0; }
         if (pct > 100) { pct = 100; }
-        var ang = XAccents.ANG0 + (pct / 100.0) * (XAccents.ANG1 - XAccents.ANG0);
+        // The mid line is redrawn along the fitted arc, attenuated AT the marker: lit up to the reading,
+        // dim after it. The artwork's own line carried that boundary frozen where its marker sat, which
+        // showed as a colour step in the middle of an otherwise empty rail.
+        var frac = pct / 100.0;
+        var steps = 140;
+        for (var i = 0; i <= steps; i++) {
+            var t = i / steps.toDouble();
+            var a2 = (XAccents.ANG0 + t * (XAccents.ANG1 - XAccents.ANG0)) * (3.14159265 / 180.0);
+            dc.setColor(t <= frac ? XAccents.LINE_LIT : XAccents.LINE_DIM, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(XAccents.ARC_X + XAccents.CIRCLE_CX + XAccents.CIRCLE_R * Math.cos(a2),
+                          XAccents.ARC_Y + XAccents.CIRCLE_CY + XAccents.CIRCLE_R * Math.sin(a2),
+                          XAccents.LINE_R);
+        }
+        var ang = XAccents.ANG0 + frac * (XAccents.ANG1 - XAccents.ANG0);
         var rad = ang * (3.14159265 / 180.0);
         dc.setColor(XAccents.MARK_COLOUR, Graphics.COLOR_TRANSPARENT);
         dc.fillCircle(XAccents.ARC_X + XAccents.CIRCLE_CX + XAccents.CIRCLE_R * Math.cos(rad),
