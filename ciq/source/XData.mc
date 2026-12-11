@@ -133,9 +133,10 @@ module XData {
         var b = System.getSystemStats().battery;
         var n = 0;
         if (b instanceof Lang.Float) {
-            // round, do not truncate: 96.9 % is a 97 % battery, and truncation also made the rail disagree
-            // with the number by a pixel of travel
-            n = (Math.round(b) as Lang.Number);
+            // Math.round() came back a Float through the cast - the wrist printed 100.0000 - so add a half
+            // and use Float.toNumber(), which is defined to return a Number. Truncation after +0.5 rounds
+            // for every value in range.
+            n = ((b as Lang.Float) + 0.5).toNumber();
         } else if (b instanceof Lang.Number) {
             n = b as Lang.Number;
         }

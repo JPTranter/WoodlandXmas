@@ -143,7 +143,7 @@ class XmasView extends WatchUi.WatchFace {
             v["sunrise"] as Lang.String);
         run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.SET_X, XLayout.SET_BOTTOM - SMALL_INK, v["sunset"] as Lang.String);
         run(dc, mBatt, XGlyphs.BATT_METRIC, XLayout.BAT_X, XLayout.BAT_BOTTOM - BATT_INK,
-            (v["battery"] as Lang.Number).toString() + "%");
+            batteryText(v["battery"]));
     }
 
     // The readings, refreshed when the minute changes: a watch face redraws every second, but only the
@@ -155,6 +155,20 @@ class XmasView extends WatchUi.WatchFace {
             _lastMin = m;
         }
         return _v as Lang.Dictionary;
+    }
+
+    // The battery is the one reading whose type has bitten twice (a Float printed as "100.0000"), so the
+    // STRING is built here from whichever type arrives, rather than trusting a cast at the draw call.
+    function batteryText(val) as Lang.String {
+        var n = 0;
+        if (val instanceof Lang.Float) {
+            n = ((val as Lang.Float) + 0.5).toNumber();
+        } else if (val instanceof Lang.Number) {
+            n = val as Lang.Number;
+        }
+        if (n < 0) { n = 0; }
+        if (n > 100) { n = 100; }
+        return n.toString() + "%";
     }
 
     // ActivityMonitor distance is CENTIMETRES: 9990000 -> "99.9"
