@@ -49,11 +49,11 @@ class XmasView extends WatchUi.WatchFace {
         run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.DATE_X, XLayout.DATE_Y, DevData.DATE);
         // the unit belongs to the reading: one string, one size, its own spacing
         run(dc, mVal, XGlyphs.VAL_METRIC, XLayout.HR_X, XLayout.HR_Y, DevData.HR.toString() + " bpm");
-        run(dc, mVal, XGlyphs.VAL_METRIC, XLayout.STEPS_X, XLayout.STEPS_Y, DevData.STEPS.toString());
-        run(dc, mVal, XGlyphs.VAL_METRIC, XLayout.DIST_X, XLayout.DIST_Y, distance() + " km");
-        run(dc, mVal, XGlyphs.VAL_METRIC, XLayout.TEMP_X, XLayout.TEMP_Y, temperature() + "°C");
-        run(dc, mVal, XGlyphs.VAL_METRIC, XLayout.RISE_X, XLayout.RISE_Y, DevData.SUNRISE);
-        run(dc, mVal, XGlyphs.VAL_METRIC, XLayout.SET_X, XLayout.SET_Y, DevData.SUNSET);
+        run(dc, mVal, XGlyphs.VAL_METRIC, XLayout.STEPS_X, XLayout.STEPS_Y, grouped(DevData.STEPS));
+        run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.DIST_X, XLayout.DIST_Y, distance() + " km");
+        run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.TEMP_X, XLayout.TEMP_Y, temperature() + " °C");
+        run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.RISE_X, XLayout.RISE_Y, DevData.SUNRISE);
+        run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.SET_X, XLayout.SET_Y, DevData.SUNSET);
         run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.BAT_X, XLayout.BAT_Y, DevData.BATTERY.toString() + "%");
     }
 
@@ -73,6 +73,19 @@ class XmasView extends WatchUi.WatchFace {
         var s = (t / 10).toString() + "." + (t % 10).toString();
         if (neg) { s = "-" + s; }
         return s;
+    }
+
+    // 45678 -> "45,678": the design groups thousands, and toString() never will
+    function grouped(n) {
+        var s = n.toString();
+        var out = "";
+        var count = 0;
+        for (var i = s.length() - 1; i >= 0; i--) {
+            out = s.substring(i, i + 1) + out;
+            count++;
+            if (count % 3 == 0 && i > 0) { out = "," + out; }
+        }
+        return out;
     }
 
     // one string, drawn glyph by glyph from the bitmap tables

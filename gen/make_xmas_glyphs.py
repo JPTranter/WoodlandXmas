@@ -32,7 +32,7 @@ SIZES = {
     #        ink  instance   charset
     "time": (66, "Bold", "0123456789:"),
     "val":  (26, "SemiBold", "0123456789:.,°Cbpkm "),
-    "small": (21, "SemiBold", "0123456789%." + "".join(dict.fromkeys("SunMonTueWedThuFriSat")) + "kmbp°C"),
+    "small": (21, "SemiBold", "0123456789:.,%°C" + "".join(dict.fromkeys("SunMonTueWedThuFriSat")) + "kmbp"),
 }
 
 OPTS = dict(top=M.hex_rgb("#E1C48D"), mid=M.hex_rgb("#E9CC96"), bottom=M.hex_rgb("#B29055"),
@@ -61,7 +61,8 @@ def main():
         opts = dict(OPTS)
         opts["bevel"] = ink >= 40          # a 1 px rim hollows a small stroke
         opts["bevel_px"] = 1
-        zero = None
+        base_gy = None      # the reference glyph's ink offset from the drawing origin
+        glyph_gy, glyph_dy = {}, {}
         rows = []
         for i, ch in enumerate(chars):
             mask, gx, gy = glyph_mask(font, ch, ink)
@@ -69,19 +70,32 @@ def main():
             if mask is None:               # the space: advance only
                 rows.append((ch, None, gx, gy, 0, 0, adv))
                 continue
-            img, dx, dy = M.compose_mask(mask, opts)
+            o = opts
+            if mask.height < 9:      # a comma or a full stop: a 2 px outline would swallow the mark
+                o = dict(opts, outline_px=1, outline_blur=0.8, emboss_k=0.20,
+                         top=M.hex_rgb("#FFF4D2"), mid=M.hex_rgb("#F2DFAE"), bottom=M.hex_rgb("#D9B87C"))
+            img, dx, dy = M.compose_mask(mask, o)
+            glyph_gy[ch] = gy
+            glyph_dy[ch] = dy
             # where the ink sits relative to the drawing origin, and relative to the DIGITS' ink top
             ink_x = gx - dx
             ink_y = gy - dy
             if ch == "0":
-                zero = ink_y
+                base_gy = gy
             rid = "Xgf%s%d" % (name.capitalize(), i)
             fn = "xgf_%s_%d.png" % (name, i)
             img.save(os.path.join(DRAW, fn))
             new_ids.append((rid, fn))
             rows.append((ch, rid, ink_x, ink_y, img.width, img.height, adv))
-        base = zero if zero is not None else 0
-        mc_rows[name] = [(ch, rid, x, y - base, w, h, adv) for ch, rid, x, y, w, h, adv in rows]
+        # yoff = where to DRAW the image so the ink lands at the string's ink top:
+        #   ink_y_offset_from_reference_glyph  minus  where the ink sits inside the image
+        base = base_gy if base_gy is not None else 0
+        fixed = []
+        for ch, rid, x, y, w, h, adv in rows:
+            g = glyph_gy.get(ch, base)
+            dy = glyph_dy.get(ch, 0)
+            fixed.append((ch, rid, x, (g - base) - dy, w, h, adv))
+        mc_rows[name] = fixed
         print("%-6s ink %2d  %d glyphs" % (name, ink, len(rows)))
 
     # drawables.xml
