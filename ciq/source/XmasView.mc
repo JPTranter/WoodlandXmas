@@ -1,5 +1,6 @@
 using Toybox.WatchUi;
 using Toybox.Graphics;
+using Toybox.Math;
 
 // The Christmas / winter-forest skin.
 class XmasView extends WatchUi.WatchFace {
@@ -7,7 +8,10 @@ class XmasView extends WatchUi.WatchFace {
     hidden const TIME_INK = 66;
     hidden const VAL_INK = 26;
     hidden const SMALL_INK = 21;
-    hidden const UNIT_INK = 13;
+    // The rendered ink, not the generator's declared size: every glyph image carries a 2 px outline
+    // and a 5 px drop shadow, so a "13 px" unit draws 18 px tall. Measured on a 1:1 capture
+    // (216..232 against a drawn y of 211).
+    hidden const UNIT_INK = 18;
     hidden const BATT_INK = 17;
 
     hidden var mPlate;
@@ -18,7 +22,7 @@ class XmasView extends WatchUi.WatchFace {
     hidden var mUnit;
     hidden var mBatt;
     hidden var mEnvelope;
-    hidden var mArc;
+    hidden var mArcBase;
     hidden var mCapLit;
     hidden var mCapOff;
 
@@ -26,8 +30,8 @@ class XmasView extends WatchUi.WatchFace {
         WatchFace.initialize();
         mPlate = WatchUi.loadResource(Rez.Drawables.XmasPlate);
         mEnvelope = WatchUi.loadResource(Rez.Drawables.XmasEnvelope);
-        mArc = new [11]; mCapLit = new [5]; mCapOff = new [5];
-        for (var i = 0; i < 11; i++) { mArc[i] = WatchUi.loadResource(XAccents.ARC[i]); }
+        mCapLit = new [5]; mCapOff = new [5];
+        mArcBase = WatchUi.loadResource(XAccents.ARC_BASE);
         for (var j = 0; j < 5; j++) {
             mCapLit[j] = WatchUi.loadResource(XAccents.CAP_LIT[j]);
             mCapOff[j] = WatchUi.loadResource(XAccents.CAP_OFF[j]);
@@ -63,11 +67,19 @@ class XmasView extends WatchUi.WatchFace {
         dc.setColor(Graphics.COLOR_TRANSPARENT, Graphics.COLOR_BLACK);
         dc.clear();
         dc.drawBitmap(0, 0, mPlate);
-        // the accents are FUNCTIONAL, not a still: the arc shows the body battery, the capsules the heart zone
-        var lvl = DevData.BATTERY / 10;
-        if (lvl < 0) { lvl = 0; }
-        if (lvl > 10) { lvl = 10; }
-        dc.drawBitmap(XAccents.ARC_X, XAccents.ARC_Y, mArc[lvl]);
+        // The body battery is the CIRCLE on the rail's mid line, not a fill: the rail (outline + mid
+        // line) is always drawn whole, and only the marker travels. Drawn, not cropped, because one
+        // frozen instance cannot sit anywhere along the path.
+        dc.drawBitmap(XAccents.ARC_X, XAccents.ARC_Y, mArcBase);
+        var pct = DevData.BATTERY;
+        if (pct < 0) { pct = 0; }
+        if (pct > 100) { pct = 100; }
+        var ang = XAccents.ANG0 + (pct / 100.0) * (XAccents.ANG1 - XAccents.ANG0);
+        var rad = ang * (3.14159265 / 180.0);
+        dc.setColor(XAccents.MARK_COLOUR, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(XAccents.ARC_X + XAccents.CIRCLE_CX + XAccents.CIRCLE_R * Math.cos(rad),
+                      XAccents.ARC_Y + XAccents.CIRCLE_CY + XAccents.CIRCLE_R * Math.sin(rad),
+                      XAccents.MARK_R);
         for (var c = 0; c < 5; c++) {
             var bmp = (c < DevData.ZONE) ? mCapLit[c] : mCapOff[c];
             dc.drawBitmap(XAccents.CAP_X + c * XAccents.CAP_PITCH, XAccents.CAP_Y, bmp);
@@ -77,19 +89,27 @@ class XmasView extends WatchUi.WatchFace {
             dc.drawBitmap(30, 28, mEnvelope);
         }
 
-        run(dc, mTime, XGlyphs.TIME_METRIC, XLayout.CLOCK_X, XLayout.CLOCK_Y, DevData.TIME);
-        run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.DATE_X, XLayout.DATE_Y, DevData.DATE);
-        // the unit belongs to the reading: one string, one size, its own spacing
-        var hrEnd = run(dc, mVal, XGlyphs.VAL_METRIC, XLayout.HR_X, XLayout.HR_Y, DevData.HR.toString());
-        run(dc, mUnit, XGlyphs.UNIT_METRIC, hrEnd + 4, XLayout.HR_Y + VAL_INK - UNIT_INK, "bpm");
-        run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.STEPS_X, XLayout.STEPS_Y, grouped(DevData.STEPS));
-        var kmEnd = run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.DIST_X, XLayout.DIST_Y, distance());
-        run(dc, mUnit, XGlyphs.UNIT_METRIC, kmEnd + 4, XLayout.DIST_Y + SMALL_INK - UNIT_INK, "km");
-        var degEnd = run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.TEMP_X, XLayout.TEMP_Y, temperature());
-        run(dc, mUnit, XGlyphs.UNIT_METRIC, degEnd + 4, XLayout.TEMP_Y + SMALL_INK - UNIT_INK, "°C");
-        run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.RISE_X, XLayout.RISE_Y, DevData.SUNRISE);
-        run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.SET_X, XLayout.SET_Y, DevData.SUNSET);
-        run(dc, mBatt, XGlyphs.BATT_METRIC, XLayout.BAT_X, XLayout.BAT_Y, DevData.BATTERY.toString() + "%");
+        run(dc, mTime, XGlyphs.TIME_METRIC, XLayout.CLOCK_X, XLayout.CLOCK_BOTTOM - TIME_INK, DevData.TIME);
+        run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.DATE_X, XLayout.DATE_BOTTOM - SMALL_INK, DevData.DATE);
+        // Every run is placed by its BASELINE: y = the row's measured ink bottom - that atlas's ink
+        // height, so re-sizing an atlas moves the ink up and leaves the bottom where the design put it.
+        // A unit shares its value's baseline, so bpm / km / degrees never float off their digits.
+        var hrY = XLayout.HR_BOTTOM - VAL_INK;
+        var hrEnd = run(dc, mVal, XGlyphs.VAL_METRIC, XLayout.HR_X, hrY, DevData.HR.toString());
+        run(dc, mUnit, XGlyphs.UNIT_METRIC, hrEnd + 3, XLayout.HR_BOTTOM - UNIT_INK + XLayout.BPM_DY, "bpm");
+        run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.STEPS_X, XLayout.STEPS_BOTTOM - SMALL_INK,
+            grouped(DevData.STEPS));
+        var kmEnd = run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.DIST_X,
+                        XLayout.DIST_BOTTOM - SMALL_INK, distance());
+        run(dc, mUnit, XGlyphs.UNIT_METRIC, kmEnd + 3, XLayout.DIST_BOTTOM - UNIT_INK + XLayout.KM_DY, "km");
+        var degEnd = run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.TEMP_X,
+                         XLayout.TEMP_BOTTOM - SMALL_INK, temperature());
+        run(dc, mUnit, XGlyphs.UNIT_METRIC, degEnd + 3, XLayout.TEMP_BOTTOM - UNIT_INK + XLayout.DEG_DY, "°C");
+        run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.RISE_X, XLayout.RISE_BOTTOM - SMALL_INK,
+            DevData.SUNRISE);
+        run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.SET_X, XLayout.SET_BOTTOM - SMALL_INK, DevData.SUNSET);
+        run(dc, mBatt, XGlyphs.BATT_METRIC, XLayout.BAT_X, XLayout.BAT_BOTTOM - BATT_INK,
+            DevData.BATTERY.toString() + "%");
     }
 
     // DevData.DIST is CENTIMETRES, as ActivityMonitor reports it: 9990000 -> "99.9"

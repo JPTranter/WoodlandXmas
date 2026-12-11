@@ -1,21 +1,51 @@
 // Christmas / winter-forest skin: the plate and the pipe/arc accents are the derived artwork, and every reading
 // is drawn as glyph BITMAPS (a .fnt atlas is alpha-only, so drawText cannot carry the metal treatment).
 //
-// Positions are the design's own ink-top-left corners, measured on the 1:1 panel (docs/SPEC.md); the sizes are
-// the design's ratio of panel height. Re-set them here, never in the artwork.
+// PLACEMENT IS BY BASELINE, not by ink top. A run's y is computed as BOTTOM - INK(atlas), so re-sizing an
+// atlas moves its ink UP and keeps its bottom on the design's measured row - which is what "the same
+// baseline as its measurements" means. Ink-top constants had to be re-derived for every size change and
+// drifted each time one row was re-set.
+//
+// The BOTTOMs are the design text layer's own measured boxes on the 1:1 panel
+// (docs/layers/text_1x.png), per element, with a descender EXCLUDED so they are BASELINES:
+//   battery 34..50 | date 58..81 | clock 100..167 | HR digits 193..220 | bpm 204..224
+//   steps 243..268 (the comma descends 4 px, digits end at 264) | 99.9 + km end 264
+//   temperature 280..300 | sunrise and sunset 305..325
+// A bottom measured WITH a descender is not a baseline: the comma in 45,678 reaches 268 while the
+// digits it sits under end at 264, so aligning every row to 268 lifted the numbers 4 px.
 
 module XLayout {
-    // ink-top-left of each run, panel px
-    const CLOCK_X = 48;   const CLOCK_Y = 101;
-    const DATE_X  = 113;  const DATE_Y  = 59;
-    const HR_X    = 45;   const HR_Y    = 193;
-    const BPM_X   = 107;  const BPM_Y   = 209;   // 13 px unit, bottom-aligned to the digits at 218/222
-    const STEPS_X = 46;   const STEPS_Y = 244;
-    const DIST_X  = 195;  const DIST_Y  = 244;
-    const KM_X    = 252;  const KM_Y    = 249;   // 13 px unit, bottom on the design's 262
-    const TEMP_X  = 124;  const TEMP_Y  = 281;
-    const DEG_X   = 172;  const DEG_Y   = 285;   // 13 px unit, bottom on the design's 298
-    const RISE_X  = 41;   const RISE_Y  = 306;
-    const SET_X   = 216;  const SET_Y   = 306;
-    const BAT_X   = 253;  const BAT_Y   = 31;    // 17 px, bottom on the design's 48
+    // ink-LEFT of each run (x is unaffected by a size change, so it stays a corner)
+    const CLOCK_X = 48;
+    const DATE_X  = 113;
+    const HR_X    = 45;
+    const STEPS_X = 46;
+    const DIST_X  = 195;
+    const TEMP_X  = 124;
+    const RISE_X  = 41;
+    const SET_X   = 216;
+    const BAT_X   = 253;
+
+    // BASELINE of each row: the design's measured ink bottoms, descenders excluded
+    const CLOCK_BOTTOM = 167;
+    const DATE_BOTTOM  = 81;
+    const HR_BOTTOM    = 220;
+    const STEPS_BOTTOM = 264;
+    const DIST_BOTTOM  = 264;
+    const TEMP_BOTTOM  = 300;
+    const RISE_BOTTOM  = 325;
+    const SET_BOTTOM   = 325;
+    const BAT_BOTTOM   = 50;
+
+    // A unit's ink bottom depends on the STRING, not just the atlas: bpm carries an ascender (b) and a
+    // descender (p), km carries neither, so one UNIT_INK constant cannot bottom-align all three. These
+    // nudges are measured on a 1:1 capture against the design's own unit boxes (bpm 224, km 264,
+    // degrees 300): they put each unit's ink bottom on that box.
+    const BPM_DY = -8;
+    const KM_DY  = -3;
+    const DEG_DY = -3;
+
+    // A unit sits ON its value's baseline - the SAME constant, because a 13 px unit's own descender is
+    // a fraction of a pixel at this size while the design's 21 px bpm hangs 4 px below the digits. Using
+    // the design's unit boxes lifted every unit 6-10 px below its number (measured on a 1:1 capture).
 }

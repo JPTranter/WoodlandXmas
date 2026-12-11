@@ -20,6 +20,7 @@ import sys
 
 import numpy as np
 from PIL import Image
+from PIL.Image import Resampling
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -46,22 +47,84 @@ def main():
     acc = Image.open(LAYER).convert("RGBA")
     ids = []
 
-    # ---- the arc, at 11 levels, filled left to right along its own extent
+    # ---- the arc: ONE rail (outline + mid line) plus a circle marker that travels along it.
+    # The artwork shipped the rail with its progress drawn as a filled left portion and a solid disc
+    # sitting on the mid line. The user's rule: the rail is ALWAYS the full outline + mid line, and the
+    # CIRCLE on the mid line is the only thing that moves. So the disc is removed here, and the view
+    # draws a filled circle at the battery's fraction along the rail's own fitted centreline.
     arc = acc.crop(ARC_BOX)
     a = np.array(arc).astype(int)
     ink = a[..., 3] > 40
     xs = np.where(ink.any(0))[0]
     x0, x1 = xs.min(), xs.max()
-    for i in range(STEPS):
-        f = i / (STEPS - 1)
-        cut = x0 + f * (x1 - x0)
-        out = a.copy()
-        lit = np.zeros_like(ink)
-        lit[:, :max(1, int(cut))] = ink[:, :max(1, int(cut))]
-        # the lit part keeps the artwork's brightness; the rest is dimmed, not hidden
-        dim = ink & ~lit
-        out[dim, :3] = (out[dim, :3] * 0.40).astype(int)
-        save(Image.fromarray(out.astype("uint8"), "RGBA"), "XmasArc%d" % i, "xmas_arc_%d.png" % i, ids)
+    mid_x = (x0 + x1) / 2.0
+
+    # locate the disc: its columns carry far more opaque px than the hollow rail (measured 16 vs 9)
+    density = ink.sum(0)
+    typical = np.median(density[density > 0])
+    disc_cols = np.where(density > typical + 4)[0]
+    if len(disc_cols) == 0:
+        raise SystemExit("no disc found in the arc - the marker geometry cannot be derived")
+    d_lo, d_hi = disc_cols.min(), disc_cols.max()
+    disc_rows = np.where(ink[:, d_lo:d_hi + 1].any(1))[0]
+    disc_cy = float(disc_rows.mean())
+
+    # remove it by mirroring the rail about its own centre (the art is symmetric, the disc is not)
+    clean = a.copy()
+    for x in range(d_lo, d_hi + 1):
+        src = int(round(2 * mid_x - x))
+        src = max(0, min(a.shape[1] - 1, src))
+        clean[:, x] = a[:, src]
+    # the mirror brings the rail's own mid-line dash phase with it, which is invisible at this size
+
+    # the disc's colour is what the runtime marker is painted with
+    disc_px = a[disc_rows[0]:disc_rows[-1] + 1, d_lo:d_hi + 1]
+    disc_op = disc_px[disc_px[..., 3] > 200][:, :3]
+    mark_rgb = tuple(int(v) for v in disc_op.mean(0))
+    mark_r = max(3, int(round((d_hi - d_lo + 1) / 2.0)))
+
+    # fit the rail's centreline (the mid line) so the marker can travel along it
+    pen_pts = []
+    for x in range(clean.shape[1]):
+        ys = np.where(clean[:, x, 3] > 40)[0]
+        if len(ys) < 3:
+            continue
+        t, b = ys.min(), ys.max()
+        inner = [y for y in ys if t + 3 <= y <= b - 3]
+        if inner:
+            pen_pts.append((x, float(np.mean(inner))))
+    P = np.array(pen_pts, float)
+    A = np.c_[P[:, 0], P[:, 1], np.ones(len(P))]
+    bb = -(P[:, 0] ** 2 + P[:, 1] ** 2)
+    D, E, F = np.linalg.lstsq(A, bb, rcond=None)[0]
+    ccx, ccy = -D / 2, -E / 2
+    cr = np.sqrt(ccx * ccx + ccy * ccy - F)
+    ang0 = np.degrees(np.arctan2(P[0, 1] - ccy, P[0, 0] - ccx))
+    ang1 = np.degrees(np.arctan2(P[-1, 1] - ccy, P[-1, 0] - ccx))
+    resid = np.abs(np.hypot(P[:, 0] - ccx, P[:, 1] - ccy) - cr)
+    print("rail fit: centre (%.1f, %.1f) R %.1f, %.1f..%.1f deg, residual mean %.2f max %.2f px"
+          % (ccx, ccy, cr, ang0, ang1, resid.mean(), resid.max()))
+
+    # 10 % smaller (the user's instruction), scaled about the rail's own centre so it stays put
+    SHRINK = 0.9
+    base = Image.fromarray(clean.astype("uint8"), "RGBA")
+    old_w, old_h = base.size
+    new_w, new_h = int(round(old_w * SHRINK)), int(round(old_h * SHRINK))
+    prem = np.array(base, dtype=float)
+    prem[..., :3] *= prem[..., 3:4] / 255.0            # premultiply before an alpha resize
+    small = Image.fromarray(np.clip(prem, 0, 255).astype("uint8"), "RGBA").resize(
+        (new_w, new_h), Resampling.LANCZOS)
+    sm = np.array(small, dtype=float)
+    sm[..., :3] = np.where(sm[..., 3:4] > 0, sm[..., :3] * 255.0 / np.maximum(sm[..., 3:4], 1), 0)
+    base = Image.fromarray(np.clip(sm, 0, 255).astype("uint8"), "RGBA")
+    save(base, "XmasArcBase", "xmas_arc_base.png", ids)
+
+    sx, sy = new_w / float(old_w), new_h / float(old_h)
+    # keep the rail's panel centre where it was: the artwork sat at ARC_BOX origin
+    old_cx_panel = ARC_BOX[0] + old_w / 2.0
+    old_cy_panel = ARC_BOX[1] + old_h / 2.0
+    arc_x = int(round(old_cx_panel - new_w / 2.0))
+    arc_y = int(round(old_cy_panel - new_h / 2.0))
 
     # ---- the five capsules: one shape, two treatments
     tiles = [np.array(acc.crop((CAP_X0 + i * CAP_PITCH, CAP_Y, CAP_X0 + i * CAP_PITCH + CAP_W, CAP_Y + CAP_H)))
@@ -83,27 +146,36 @@ def main():
 
     lines = ["// GENERATED by gen/make_xmas_accents.py - the functional accents.",
              "module XAccents {",
-             "    // body battery: 0..10, drawn left to right along the arc",
-             "    const ARC = ["]
-    for i in range(STEPS):
-        lines.append("        Rez.Drawables.XmasArc%d," % i)
-    lines += ["    ];",
-              "    // heart zone: capsule i is lit when the zone is above i",
-              "    const CAP_LIT = ["]
+             "    // body battery: ONE rail (outline + mid line); the circle travels the mid line 0..100 %",
+             "    const ARC_BASE = Rez.Drawables.XmasArcBase;",
+             "    // heart zone: capsule i is lit when the zone is above i",
+             "    const CAP_LIT = ["]
     for i in range(5):
         lines.append("        Rez.Drawables.XmasCapL%d," % i)
     lines += ["    ];", "    const CAP_OFF = ["]
     for i in range(5):
         lines.append("        Rez.Drawables.XmasCapU%d," % i)
     lines += ["    ];",
-              "    const ARC_X = %d;" % ARC_BOX[0],
-              "    const ARC_Y = %d;" % ARC_BOX[1],
+              "    const ARC_X = %d;" % arc_x,
+              "    const ARC_Y = %d;" % arc_y,
+              "    // the fitted centreline, in the rail bitmap's own px",
+              "    const CIRCLE_CX = %d;" % round(ccx * sx),
+              "    const CIRCLE_CY = %d;" % round(ccy * sy),
+              "    const CIRCLE_R = %d;" % round(cr * (sx + sy) / 2.0),
+              "    const ANG0 = %d;" % round(ang0),
+              "    const ANG1 = %d;" % round(ang1),
+              "    const MARK_R = %d;" % max(3, int(round(mark_r * (sx + sy) / 2.0))),
+              # dc.setColor wants 0xRRGGBB, NOT an RGB565 word: a packed 565 value renders as a
+              # completely different hue (marker rgb (206,176,125) is 0xCEB07D; packed 565 gave
+              # 0x00CD8F and the marker drew teal-green on a gold rail).
+              "    const MARK_COLOUR = 0x%02X%02X%02X;" % mark_rgb,
               "    const CAP_X = %d;" % CAP_X0,
               "    const CAP_Y = %d;" % CAP_Y,
               "    const CAP_PITCH = %d;" % CAP_PITCH,
               "}"]
     open(MC, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
-    print("arc states %d, capsules 5 lit + 5 unlit; wrote %s" % (STEPS, MC))
+    print("rail %dx%d at (%d,%d), marker rgb %s; capsules 5 lit + 5 unlit; wrote %s"
+          % (new_w, new_h, arc_x, arc_y, mark_rgb, MC))
     print("arc box %s, capsules from x %d pitch %d" % (ARC_BOX, CAP_X0, CAP_PITCH))
     return 0
 

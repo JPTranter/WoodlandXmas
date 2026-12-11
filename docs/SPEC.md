@@ -58,6 +58,37 @@ The panel's own sizes are not shippable: the model sets every value at 20–24 p
 **The floor is 26 watch px and it lives in code, not in a prompt.** The model obeyed a ratio-worded floor only
 to 20–24 px; `Layout.mc` is where it is actually enforced, and a 1:1 capture is where it is checked.
 
+## Placement rule: BASELINE, not ink top
+
+Every run is placed as `y = BOTTOM - INK(atlas)`. The bottoms are the design's own per-element boxes on
+the 1:1 text layer, with any descender EXCLUDED so they are true baselines:
+
+| element | design box | baseline |
+|---|---|---|
+| battery `80%` | 34..50 | 50 |
+| date | 58..81 | 81 |
+| clock | 100..167 | 167 |
+| HR digits | 193..220 | 220 |
+| `bpm` | 204..224 | 224 (its p descends 4 px) |
+| steps `45,678` | 243..268 | 264 (the comma descends 4 px) |
+| distance `99.9` + `km` | 243..264 / 248..264 | 264 |
+| temperature `21.0` | 280..300 | 300 |
+| sunrise / sunset | 305..325 | 325 |
+
+**A bottom measured with a descender is not a baseline.** Aligning every row to the raw band bottom (268
+for the value row) lifted the numbers 4 px, because the comma in `45,678` is the only thing that reaches
+268. `gen/row_bottoms.py --capture <1:1 capture>` checks all twelve runs against this table and fails when
+any baseline is more than 2 px out.
+
+## The body battery is a rail plus a circle
+
+The arc is not a fill and not a still: the RAIL (outline + mid line) is always drawn whole, and the reading
+is a filled CIRCLE on the mid line, travelling from one end to the other with the charge. The artwork's own
+marker is lifted out of the rail (mirrored columns restore the rail's edges), and the mid line is fitted as
+a circle - measured centre (81.4, 158.7), R 149.9, -121.7 to -57.8 degrees, residual mean 0.98 px - so the
+marker sits on the path rather than near it. The rail is drawn 10 % smaller than the artwork's own box
+(148x34 against 164x38), scaled about its centre so it stays where it sits.
+
 ## Data contract
 
 Same as the source face — `DevData` fixtures in the units the DRAWING code consumes:

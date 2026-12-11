@@ -94,7 +94,12 @@ def cmd_sim(args):
     cmd_build(argparse.Namespace(device=DEVICE_SIM, release=False))
     # monkeydo stays attached while the app runs, so it is left in the background and the capture is
     # taken after a settle. A second push needs the first one stopped; the pid is printed to do that.
-    p = subprocess.Popen([os.path.join(sdk, "bin", "monkeydo.bat"), prg, DEVICE_SIM], cwd=CIQ)
+    # monkeydo hands off to simulator.exe, which INHERITS the stdout pipe; a plain Popen then keeps the
+    # handle open in the child and the parent's read-to-EOF never returns - the run sits silent for
+    # minutes with no monkeydo process left in tasklist (Claude's diagnosis, 2026-12-11). Detach it.
+    p = subprocess.Popen([os.path.join(sdk, "bin", "monkeydo.bat"), prg, DEVICE_SIM], cwd=CIQ,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         creationflags=getattr(subprocess, "DETACHED_PROCESS", 0))
     print("monkeydo pid %d - the app runs until it is killed" % p.pid)
     import time
     time.sleep(args.settle)
