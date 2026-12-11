@@ -1,0 +1,100 @@
+<resources>
+  <drawables>
+    <bitmap id="LcdIcon" filename="lcd_icon.png"/>
+    <!-- Icons cut straight out of the approved LCD mock, so their shapes are the artwork's, not
+         approximations drawn from primitives. Alpha comes from the ink; colour is baked black. -->
+    <bitmap id="IcBattery" filename="ic_battery.png"/>
+    <bitmap id="IcMail" filename="ic_mail.png"/>
+    <bitmap id="IcHeart" filename="ic_heart.png"/>
+    <bitmap id="IcSun" filename="ic_sun.png"/>
+    <!-- Material Design Icons (Apache 2.0): foot for steps, sunset-up/down for the sun times. -->
+    <bitmap id="IcShoe" filename="mdi_shoe.png"/>
+    <bitmap id="IcSunUp" filename="ic_sunup.png"/>
+    <bitmap id="IcSunDown" filename="ic_sundown.png"/>
+    <!-- Weather conditions, Material Design Icons (Apache 2.0), 24 px tall. -->
+    <bitmap id="IcWxSunny" filename="wx_sunny.png"/>
+    <bitmap id="IcWxPartly" filename="wx_partly.png"/>
+    <bitmap id="IcWxCloudy" filename="wx_cloudy.png"/>
+    <bitmap id="IcWxRain" filename="wx_rain.png"/>
+    <bitmap id="IcWxSnow" filename="wx_snow.png"/>
+    <bitmap id="IcWxStorm" filename="wx_storm.png"/>
+    <bitmap id="IcWxFog" filename="wx_fog.png"/>
+    <bitmap id="IcWxWind" filename="wx_wind.png"/>
+    <bitmap id="IcWxHail" filename="wx_hail.png"/>
+    <bitmap id="IcWxTornado" filename="wx_tornado.png"/>
+    <bitmap id="IcWxDust" filename="wx_dust.png"/>
+    <bitmap id="IcWxUnknown" filename="wx_unknown.png"/>
+    <!-- Atompunk theme: the non-text elements lifted straight out of the design template by
+         gen/extract_assets.py. Each keeps its template box, so it is drawn at that box's origin and
+         no scaling or redrawing is involved. The cream plate was keyed to alpha. -->
+    <bitmap id="ApRocket" filename="ap_rocket.png"/>
+    <bitmap id="ApHeart" filename="ap_heart.png"/>
+    <bitmap id="ApSparkA" filename="ap_spark_a.png"/>
+    <bitmap id="ApFeet" filename="ap_feet.png"/>
+    <bitmap id="ApMail" filename="ap_mail.png"/>
+    <bitmap id="ApSparkB" filename="ap_spark_b.png"/>
+    <bitmap id="ApRise" filename="ap_rise.png"/>
+    <bitmap id="ApSet" filename="ap_set.png"/>
+    <bitmap id="ApPipe" filename="ap_pipe.png"/>
+    <bitmap id="ApFlyer" filename="ap_flyer.png"/>
+  </drawables>
+
+    <!-- second extraction pass: gpt-5.6-sol-pro boxes; every crop keeps its template box, so it is
+         drawn at that box's origin -->
+    <bitmap id="Ap2Heart" filename="ap2_heart.png"/>
+    <bitmap id="Ap2Feet" filename="ap2_feet.png"/>
+    <bitmap id="Ap2Sun" filename="ap2_sun.png"/>
+    <bitmap id="Ap2Rise" filename="ap2_rise.png"/>
+    <bitmap id="Ap2Set" filename="ap2_set.png"/>
+    <bitmap id="Ap2Mail" filename="ap2_mail.png"/>
+    <bitmap id="Ap2SparkM" filename="ap2_spark_m.png"/>
+    <bitmap id="Ap2SparkC" filename="ap2_spark_c.png"/>
+    <bitmap id="Ap2DvClockDate" filename="ap2_dv_clockdate.png"/>
+    <bitmap id="Ap2DvDateL" filename="ap2_dv_date_l.png"/>
+    <bitmap id="Ap2DvDateR" filename="ap2_dv_date_r.png"/>
+    <bitmap id="Ap2DvMetL" filename="ap2_dv_met_l.png"/>
+    <bitmap id="Ap2DvMetR" filename="ap2_dv_met_r.png"/>
+    <bitmap id="Ap2DvZone" filename="ap2_dv_zone.png"/>
+    <bitmap id="Ap2DvZoneSun" filename="ap2_dv_zone_sun.png"/>
+    <bitmap id="Ap2DvSunStress" filename="ap2_dv_sun_stress.png"/>
+
+    <!-- the atompunk components. Fittings are lassoed from the template (each drawn at its
+         lasso origin); the flight path is DRAWN because the flyer shares the template arc's
+         columns; the weather set is drawn to the template's sun. -->
+    <bitmap id="ApPath" filename="ap_path.png"/>
+    <bitmap id="ApSquiggle" filename="ap_squiggle.png"/>
+    <bitmap id="ApSquiggle2" filename="ap_squiggle2.png"/>
+    <bitmap id="ApPipeOff" filename="ap_pipe_off.png"/>
+    <bitmap id="ApRise2" filename="ap_rise2.png"/>
+    <bitmap id="ApSet2" filename="ap_set2.png"/>
+    <bitmap id="ApWxSunny" filename="ap_wx_sunny.png"/>
+    <bitmap id="ApWxPartly" filename="ap_wx_partly.png"/>
+    <bitmap id="ApWxCloudy" filename="ap_wx_cloudy.png"/>
+    <bitmap id="ApWxRain" filename="ap_wx_rain.png"/>
+    <bitmap id="ApWxHeavyrain" filename="ap_wx_heavyrain.png"/>
+    <bitmap id="ApWxSleet" filename="ap_wx_sleet.png"/>
+    <bitmap id="ApWxSnow" filename="ap_wx_snow.png"/>
+    <bitmap id="ApWxStorm" filename="ap_wx_storm.png"/>
+    <bitmap id="ApWxFog" filename="ap_wx_fog.png"/>
+    <bitmap id="ApWxWind" filename="ap_wx_wind.png"/>
+    <bitmap id="ApWxHail" filename="ap_wx_hail.png"/>
+    <bitmap id="ApWxTornado" filename="ap_wx_tornado.png"/>
+    <bitmap id="ApWxDust" filename="ap_wx_dust.png"/>
+    <bitmap id="ApWxUnknown" filename="ap_wx_unknown.png"/>
+    <bitmap id="ApFlyerRot00" filename="ap_flyer_rot_00.png"/>
+    <bitmap id="ApFlyerRot01" filename="ap_flyer_rot_01.png"/>
+    <bitmap id="ApFlyerRot02" filename="ap_flyer_rot_02.png"/>
+    <bitmap id="ApFlyerRot03" filename="ap_flyer_rot_03.png"/>
+    <bitmap id="ApFlyerRot04" filename="ap_flyer_rot_04.png"/>
+    <bitmap id="ApFlyerRot05" filename="ap_flyer_rot_05.png"/>
+    <bitmap id="ApFlyerRot06" filename="ap_flyer_rot_06.png"/>
+    <bitmap id="ApFlyerRot07" filename="ap_flyer_rot_07.png"/>
+    <bitmap id="ApFlyerRot08" filename="ap_flyer_rot_08.png"/>
+    <bitmap id="ApFlyerRot09" filename="ap_flyer_rot_09.png"/>
+    <bitmap id="ApFlyerRot10" filename="ap_flyer_rot_10.png"/>
+    <bitmap id="ApFlyerRot11" filename="ap_flyer_rot_11.png"/>
+    <bitmap id="ApFlyerRot12" filename="ap_flyer_rot_12.png"/>
+    <bitmap id="ApFlyerRot13" filename="ap_flyer_rot_13.png"/>
+    <bitmap id="ApFlyerRot14" filename="ap_flyer_rot_14.png"/>
+    <bitmap id="ApFlyerRot15" filename="ap_flyer_rot_15.png"/>
+</resources>
