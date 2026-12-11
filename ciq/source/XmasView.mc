@@ -76,7 +76,8 @@ class XmasView extends WatchUi.WatchFace {
         // frozen instance cannot sit anywhere along the path.
         dc.drawBitmap(XAccents.ARC_X, XAccents.ARC_Y, mArcBase);
         var v = values();
-        var pct = v["battery"] as Lang.Number;
+        // The rail is body battery (the design's reading); the percentage text is the watch's charge.
+        var pct = v["bodyBattery"] as Lang.Number;
         if (pct < 0) { pct = 0; }
         if (pct > 100) { pct = 100; }
         // Only the TRAVELLED part is painted - as 1 px SEGMENTS along the fitted arc, not fat dots and not

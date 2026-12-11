@@ -25,7 +25,8 @@ module XData {
             return {
                 "time" => DevData.TIME, "date" => DevData.DATE, "hr" => DevData.HR,
                 "steps" => DevData.STEPS, "dist" => DevData.DIST, "zone" => DevData.ZONE,
-                "battery" => DevData.BATTERY, "stress" => DevData.STRESS,
+                "battery" => DevData.BATTERY, "bodyBattery" => DevData.BATTERY,
+                "stress" => DevData.STRESS,
                 "sunrise" => DevData.SUNRISE, "sunset" => DevData.SUNSET,
                 "weather" => DevData.WEATHER, "cond" => 0, "unread" => DevData.UNREAD,
                 "imperial" => false
@@ -54,7 +55,9 @@ module XData {
 
         var zone = 0;
         var zones = UserProfile.getHeartRateZones(UserProfile.HR_ZONE_SPORT_GENERIC);
-        if (zones != null && zones.size() > 1) {
+        if (hrv <= 0) {
+            zone = 0;   // no reading: show no capsule rather than a confident "zone 1"
+        } else if (zones != null && zones.size() > 1) {
             zone = 1;
             var i = 1;
             while (i < zones.size()) {
@@ -117,11 +120,58 @@ module XData {
             "time" => pad2(hh) + ":" + pad2(clock.min),
             "date" => dowName(g.day_of_week) + " " + (g.day as Lang.Number).toString(),
             "hr" => hrv, "steps" => steps, "dist" => dist, "zone" => zone,
-            "battery" => batteryPct(), "stress" => stress,
+            "battery" => batteryPct(), "bodyBattery" => bodyBattery(), "stress" => stress,
             "sunrise" => rise, "sunset" => set, "weather" => t10, "cond" => cond,
             "unread" => hasMessage(),
             "imperial" => (settings.distanceUnits == System.UNIT_STATUTE)
         };
+    }
+
+    // A watch face's reliable channel is the COMPLICATION system: the same one that carries the notification
+    // count. It publishes heart rate and body battery as first-class types, so both are read from there
+    // before any sensor API is tried.
+    function complicationNumber(type as Complications.Type) as Lang.Number or Null {
+        try {
+            var c = Complications.getComplication(new Complications.Id(type));
+            if (c == null || c.value == null) {
+                return null;
+            }
+            var v = c.value;
+            if (v instanceof Lang.Number) {
+                return v as Lang.Number;
+            }
+            if (v instanceof Lang.Float) {
+                return ((v as Lang.Float) + 0.5).toNumber();
+            }
+            if (v instanceof Lang.String) {
+                var n = (v as Lang.String).toNumber();
+                if (n != null) {
+                    return n as Lang.Number;
+                }
+            }
+        } catch (e) {
+        }
+        return null;
+    }
+
+    // The rail is BODY BATTERY in the design; the percentage text is the watch's charge. They are different
+    // readings, and wiring the rail to the charge made it sit at one end whenever the watch was full.
+    function bodyBattery() as Lang.Number {
+        var bb = complicationNumber(Complications.COMPLICATION_TYPE_BODY_BATTERY);
+        if (bb != null) {
+            return bb as Lang.Number;
+        }
+        try {
+            var it = SensorHistory.getBodyBatteryHistory(null);
+            if (it != null) {
+                var sample = it.next();
+                if (sample != null && sample.data != null) {
+                    return (sample.data as Lang.Number);
+                }
+            }
+        } catch (e) {
+        }
+        return batteryPct();   // never leave the rail dead: fall back to the charge
     }
 
     // Live heart rate, from the two places a watch face can find it. Activity.getActivityInfo() gives null
@@ -129,6 +179,10 @@ module XData {
     // wrist that was being worn; the history's newest sample covers that gap. Both need the Sensor and
     // SensorHistory permissions, which the manifest now declares.
     function heartRate() as Lang.Number {
+        var hrc = complicationNumber(Complications.COMPLICATION_TYPE_HEART_RATE);
+        if (hrc != null && (hrc as Lang.Number) > 0) {
+            return hrc as Lang.Number;
+        }
         try {
             var act = Activity.getActivityInfo();
             if (act != null && act.currentHeartRate != null) {
