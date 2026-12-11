@@ -140,8 +140,20 @@ def soft_shadow(mask, colour, alpha, dx, dy, blur):
     return rgb, pad
 
 
+def compose_mask(mask, opts):
+    """Run the whole treatment on an arbitrary MASK, returning (image, ink_dx, ink_dy).
+
+    ink_dx/ink_dy say where the glyph's ink sits inside the returned image, so a caller can place the ink at a
+    known origin while the shadow and halo fall outside it."""
+    return _compose_mask(mask, opts)
+
+
 def compose(text, font, opts):
     mask = mask_of(text, font)
+    return _compose_mask(mask, opts)[0]
+
+
+def _compose_mask(mask, opts):
     shadow_img, shadow_pad = (None, 0)
     if opts["shadow_alpha"]:
         shadow_img, shadow_pad = soft_shadow(mask, opts["shadow"], opts["shadow_alpha"],
@@ -184,7 +196,12 @@ def compose(text, font, opts):
     elif opts["bevel"]:
         bv = bevel(mask, opts["spec"], opts["dark"], opts.get("bevel_px", 1))
         canvas.alpha_composite(bv, (B, B))
-    return canvas
+    a = np.array(canvas)
+    m = (a[..., 3] > 200) & (a[..., :3].mean(2) > 120)
+    if m.any():
+        ys, xs = np.where(m)
+        return canvas, int(xs.min()), int(ys.min())
+    return canvas, 0, 0
 
 
 def main():
