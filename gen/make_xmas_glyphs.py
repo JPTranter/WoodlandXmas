@@ -28,8 +28,8 @@ XML = os.path.join(DRAW, "drawables.xml")
 MC = os.path.join(ROOT, "ciq", "source", "XGlyphs.mc")
 
 SIZES = {
-    # bpm / km / degreeC: the user's spec, half the heart-rate size of 26
-    "unit": (13, "SemiBold", "bpmk°C "),
+    # bpm / km / degreeC, plus the letters a statute profile needs: mi, °F, and am/pm beside the clock
+    "unit": (13, "SemiBold", "bpmk°C iFa"),
     # the battery, 20 % down from the 21 px small atlas
     "batt": (17, "SemiBold", "0123456789%"),
     #        ink  instance   charset
@@ -78,6 +78,9 @@ def main():
     existing = open(XML, encoding="utf-8").read()
     new_ids, mc_rows = [], {}
     for name, (ink, inst, chars) in SIZES.items():
+        # de-duplicate EVERY atlas: a repeated character emits two rows with the same key, and a
+        # duplicate key in a Monkey C dictionary literal is a defect waiting for the next edit
+        chars = "".join(dict.fromkeys(chars))
         font = M.load_font(FONT, ink, inst)
         opts = dict(OPTS)
         opts["bevel"] = ink >= 40  # a 1 px rim hollows a small stroke

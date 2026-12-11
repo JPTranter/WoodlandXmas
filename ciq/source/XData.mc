@@ -23,22 +23,19 @@ module XData {
     function read() as Lang.Dictionary {
         if (DevData.PREVIEW) {
             return {
-                "time" => DevData.TIME, "date" => DevData.DATE, "hr" => DevData.HR,
+                "time" => DevData.TIME, "meridiem" => DevData.MERIDIEM,
+                "date" => DevData.DATE, "hr" => DevData.HR,
                 "steps" => DevData.STEPS, "dist" => DevData.DIST, "zone" => DevData.ZONE,
                 "battery" => DevData.BATTERY, "bodyBattery" => DevData.BATTERY,
                 "stress" => DevData.STRESS,
                 "sunrise" => DevData.SUNRISE, "sunset" => DevData.SUNSET,
-                "weather" => DevData.WEATHER, "cond" => 0, "unread" => DevData.UNREAD,
-                "imperial" => false
+                "weather" => DevData.WEATHER, "hasWeather" => DevData.HAS_WEATHER,
+                "cond" => 0, "unread" => DevData.UNREAD,
+                "fahrenheit" => DevData.FAHRENHEIT, "imperial" => DevData.IMPERIAL
             };
         }
         var clock = System.getClockTime();
         var settings = System.getDeviceSettings();
-        var hh = clock.hour;
-        if (!settings.is24Hour) {
-            hh = hh % 12;
-            if (hh == 0) { hh = 12; }
-        }
         var g = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
 
         var hrv = heartRate();
@@ -68,13 +65,17 @@ module XData {
 
         var t10 = 0;
         var cond = -1;
+        var hasWeather = false;
         var con = Weather.getCurrentConditions();
         if (con != null && con.temperature != null) {
             var t = con.temperature.toFloat();
             if (settings.temperatureUnits == System.UNIT_STATUTE) {
                 t = (t * 9.0 / 5.0) + 32.0;
             }
-            t10 = (t * 10.0).toNumber();
+            // Round to the tenth the design shows, half away from zero: toNumber() alone truncates, which
+            // draws 69.8 for 69.85 and hides a Celsius .0 behind conversion noise.
+            t10 = ((t * 10.0) + ((t < 0) ? -0.5 : 0.5)).toNumber();
+            hasWeather = true;
             if (con.condition != null) { cond = con.condition; }
         }
 
@@ -103,28 +104,42 @@ module XData {
             var s1 = Weather.getSunrise(pos, Time.now());
             if (s1 != null) {
                 var g1 = Gregorian.info(s1, Time.FORMAT_SHORT);
-                rise = pad2(g1.hour) + ":" + pad2(g1.min);
+                rise = hhmm(g1.hour, g1.min, settings.is24Hour);
             } else {
-                rise = sunTime(lat, lon, true);
+                rise = sunTime(lat, lon, true, settings.is24Hour);
             }
             var s2 = Weather.getSunset(pos, Time.now());
             if (s2 != null) {
                 var g2 = Gregorian.info(s2, Time.FORMAT_SHORT);
-                set = pad2(g2.hour) + ":" + pad2(g2.min);
+                set = hhmm(g2.hour, g2.min, settings.is24Hour);
             } else {
-                set = sunTime(lat, lon, false);
+                set = sunTime(lat, lon, false, settings.is24Hour);
             }
         }
 
         return {
-            "time" => pad2(hh) + ":" + pad2(clock.min),
+            "time" => hhmm(clock.hour, clock.min, settings.is24Hour),
+            "meridiem" => settings.is24Hour ? "" : ((clock.hour < 12) ? "am" : "pm"),
             "date" => dowName(g.day_of_week) + " " + (g.day as Lang.Number).toString(),
             "hr" => hrv, "steps" => steps, "dist" => dist, "zone" => zone,
             "battery" => batteryPct(), "bodyBattery" => bodyBattery(), "stress" => stress,
-            "sunrise" => rise, "sunset" => set, "weather" => t10, "cond" => cond,
-            "unread" => hasMessage(),
+            "sunrise" => rise, "sunset" => set, "weather" => t10, "hasWeather" => hasWeather,
+            "cond" => cond, "unread" => hasMessage(),
+            "fahrenheit" => (settings.temperatureUnits == System.UNIT_STATUTE),
             "imperial" => (settings.distanceUnits == System.UNIT_STATUTE)
         };
+    }
+
+    // One clock rule for the face row and the sun row: the device's own 12/24-hour setting decides. A
+    // 12-hour time is NOT zero-padded ("3:05", not "03:05") and carries no ambiguous hour without the
+    // am/pm mark the view draws beside it.
+    function hhmm(h as Lang.Number, m as Lang.Number, is24 as Lang.Boolean) as Lang.String {
+        if (is24) {
+            return pad2(h) + ":" + pad2(m);
+        }
+        var h12 = h % 12;
+        if (h12 == 0) { h12 = 12; }
+        return h12.toString() + ":" + pad2(m);
     }
 
     // A watch face's reliable channel is the COMPLICATION system: the same one that carries the notification
@@ -270,7 +285,8 @@ module XData {
 
     // NOAA sunrise/sunset, used when the weather service has no sun times cached. Minutes are computed in
     // UTC and shifted by the watch's own offset, so no location API is needed beyond the position itself.
-    function sunTime(lat as Lang.Float, lon as Lang.Float, rising as Lang.Boolean) as Lang.String {
+    function sunTime(lat as Lang.Float, lon as Lang.Float, rising as Lang.Boolean,
+                     is24 as Lang.Boolean) as Lang.String {
         var g0 = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
         var doy = dayOfYear(g0.year, g0.month, g0.day);
         var pi = 3.14159265;
@@ -291,7 +307,7 @@ module XData {
         var mins = (m + tz / 60.0).toNumber();
         while (mins < 0) { mins += 1440; }
         mins = mins % 1440;
-        return pad2(mins / 60) + ":" + pad2(mins % 60);
+        return hhmm(mins / 60, mins % 60, is24);
     }
 
     function pad2(n as Lang.Number) as Lang.String {

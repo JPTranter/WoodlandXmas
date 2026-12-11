@@ -10,6 +10,7 @@ module DevData {
     const CYCLE_BG = false;
 
     const TIME = "12:34";
+    const MERIDIEM = "";      // "am" / "pm" in a 12-hour profile; empty for 24-hour
     const DATE = "Wed 15";
     const HR = 120;
     const STEPS = 12345;
@@ -20,5 +21,8 @@ module DevData {
     const SUNRISE = "06:12";
     const SUNSET = "18:47";
     const WEATHER = 150;     // tenths of a degree: 210 -> 21.0
+    const HAS_WEATHER = true; // false draws nothing in the temperature row
+    const FAHRENHEIT = false; // true labels the value °F (the value is already converted)
+    const IMPERIAL = false;   // true converts the distance to miles and labels it "mi"
     const UNREAD = true;
 }

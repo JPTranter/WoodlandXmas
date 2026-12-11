@@ -147,6 +147,9 @@
     <bitmap id="XmasCapL4" filename="xmas_cap_l_4.png"/>
     <bitmap id="XmasEnvelope" filename="xmas_envelope.png"/>
     <bitmap id="XmasArcBase" filename="xmas_arc_base.png"/>
+      <bitmap id="XgfUnit7" filename="xgf_unit_7.png"/>
+    <bitmap id="XgfUnit8" filename="xgf_unit_8.png"/>
+    <bitmap id="XgfUnit9" filename="xgf_unit_9.png"/>
   </drawables>
 
     <!-- second extraction pass: gpt-5.6-sol-pro boxes; every crop keeps its template box, so it is

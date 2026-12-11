@@ -17,6 +17,9 @@
 module XLayout {
     // ink-LEFT of each run (x is unaffected by a size change, so it stays a corner)
     const CLOCK_X = 48;
+    // the clock's CENTRE, from the design's own ink box (x 45..273): a 12-hour string is narrower, and
+    // pinning its left edge instead would slide the face's most important row left of the plate's centre
+    const CLOCK_CX = 159;
     const DATE_X  = 113;
     const HR_X    = 45;
     const STEPS_X = 46;

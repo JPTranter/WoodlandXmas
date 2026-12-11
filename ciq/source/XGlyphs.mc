@@ -8,6 +8,9 @@ module XGlyphs {
         107 => Rez.Drawables.XgfUnit3,
         176 => Rez.Drawables.XgfUnit4,
         67 => Rez.Drawables.XgfUnit5,
+        105 => Rez.Drawables.XgfUnit7,
+        70 => Rez.Drawables.XgfUnit8,
+        97 => Rez.Drawables.XgfUnit9,
     };
     // char => [xoff, yoff, advance]
     const UNIT_METRIC = {
@@ -18,6 +21,9 @@ module XGlyphs {
         176 => [-26, -22, 8],
         67 => [-26, -22, 14],
         32 => [0, 0, 5],
+        105 => [-26, -22, 4],
+        70 => [-26, -22, 10],
+        97 => [-26, -18, 12],
     };
     const BATT_GLYPH = {
         48 => Rez.Drawables.XgfBatt0,

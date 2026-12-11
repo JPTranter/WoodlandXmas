@@ -15,6 +15,8 @@ class XmasView extends WatchUi.WatchFace {
     // (216..232 against a drawn y of 211).
     hidden const UNIT_INK = 18;
     hidden const BATT_INK = 17;
+    // gap between the clock and its am/pm mark, measured in the same units as the atlas advances
+    hidden const MER_GAP = 4;
 
     hidden var mPlate;
     hidden var mAccents;
@@ -124,7 +126,22 @@ class XmasView extends WatchUi.WatchFace {
             dc.drawBitmap(30, 28, mEnvelope);
         }
 
-        run(dc, mTime, XGlyphs.TIME_METRIC, XLayout.CLOCK_X, XLayout.CLOCK_BOTTOM - TIME_INK, v["time"] as Lang.String);
+        // The clock is CENTRED on the design's own ink box (x 45..273, centre 159), not pinned to an x
+        // corner: a 12-hour string is shorter ("3:05"), and pinning its left edge would slide the most
+        // important row a third of a screen left. am/pm is drawn in the unit atlas and included in the
+        // width, so both modes keep the same visual mass.
+        var ts = v["time"] as Lang.String;
+        var mer = v["meridiem"] as Lang.String;
+        var tw = textWidth(XGlyphs.TIME_METRIC, ts);
+        if (mer.length() > 0) { tw += MER_GAP + textWidth(XGlyphs.SMALL_METRIC, mer); }
+        var tEnd = run(dc, mTime, XGlyphs.TIME_METRIC, XLayout.CLOCK_CX - tw / 2,
+                       XLayout.CLOCK_BOTTOM - TIME_INK, ts);
+        if (mer.length() > 0) {
+            // the am/pm mark is set in the SMALL atlas, not the unit atlas: a 13 px mark is the size the
+            // user has already said is unreadable at arm's length, and this one decides whether "3:05" is
+            // morning or evening
+            run(dc, mSmall, XGlyphs.SMALL_METRIC, tEnd + MER_GAP, XLayout.CLOCK_BOTTOM - SMALL_INK, mer);
+        }
         run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.DATE_X, XLayout.DATE_BOTTOM - SMALL_INK, v["date"] as Lang.String);
         // Every run is placed by its BASELINE: y = the row's measured ink bottom - that atlas's ink
         // height, so re-sizing an atlas moves the ink up and leaves the bottom where the design put it.
@@ -136,10 +153,16 @@ class XmasView extends WatchUi.WatchFace {
             grouped(v["steps"] as Lang.Number));
         var kmEnd = run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.DIST_X,
                         XLayout.DIST_BOTTOM - SMALL_INK, distance(v["dist"] as Lang.Number, v["imperial"] as Lang.Boolean));
-        run(dc, mUnit, XGlyphs.UNIT_METRIC, kmEnd + 3, XLayout.DIST_BOTTOM - UNIT_INK + XLayout.KM_DY, "km");
-        var degEnd = run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.TEMP_X,
-                         XLayout.TEMP_BOTTOM - SMALL_INK, temperature(v["weather"] as Lang.Number));
-        run(dc, mUnit, XGlyphs.UNIT_METRIC, degEnd + 3, XLayout.TEMP_BOTTOM - UNIT_INK + XLayout.DEG_DY, "°C");
+        run(dc, mUnit, XGlyphs.UNIT_METRIC, kmEnd + 3, XLayout.DIST_BOTTOM - UNIT_INK + XLayout.KM_DY,
+            (v["imperial"] as Lang.Boolean) ? "mi" : "km");
+        // No weather is drawn as nothing: a confident "0.0 °C" for a watch that has no forecast is a
+        // wrong reading, not a placeholder.
+        if (v["hasWeather"] as Lang.Boolean) {
+            var degEnd = run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.TEMP_X,
+                             XLayout.TEMP_BOTTOM - SMALL_INK, temperature(v["weather"] as Lang.Number));
+            run(dc, mUnit, XGlyphs.UNIT_METRIC, degEnd + 3, XLayout.TEMP_BOTTOM - UNIT_INK + XLayout.DEG_DY,
+                (v["fahrenheit"] as Lang.Boolean) ? "°F" : "°C");
+        }
         run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.RISE_X, XLayout.RISE_BOTTOM - SMALL_INK,
             v["sunrise"] as Lang.String);
         run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.SET_X, XLayout.SET_BOTTOM - SMALL_INK, v["sunset"] as Lang.String);
@@ -172,11 +195,12 @@ class XmasView extends WatchUi.WatchFace {
         return n.toString() + "%";
     }
 
-    // ActivityMonitor distance is CENTIMETRES: 9990000 -> "99.9"
+    // ActivityMonitor distance is CENTIMETRES, so the divisor decides the unit: 100000 cm to a kilometre,
+    // 160934 to a mile. Tenths are taken in integer centimetres so no Float rounding reaches the glyphs.
     function distance(cm as Lang.Number, imperial as Lang.Boolean) {
-        var whole = cm / 100000;          // divided by 100 (metres) before, which lost the scale
-        var tenth = (cm % 100000) / 10000;
-        return whole.toString() + "." + tenth.toString();
+        var per = imperial ? 160934 : 100000;
+        var tenths = (cm * 10) / per;
+        return (tenths / 10).toString() + "." + (tenths % 10).toString();
     }
 
     // temperature arrives in TENTHS of a degree: 210 -> "21.0", -300 -> "-30.0"
@@ -187,6 +211,17 @@ class XmasView extends WatchUi.WatchFace {
         var s = (t / 10).toString() + "." + (t % 10).toString();
         if (neg) { s = "-" + s; }
         return s;
+    }
+
+    // width of a run in the atlas's own advances - a missing glyph advances 6, exactly as run() does, so a
+    // width and a draw never disagree
+    function textWidth(metrics, text) as Lang.Number {
+        var w = 0;
+        for (var i = 0; i < text.length(); i++) {
+            var m = metrics[text.substring(i, i + 1).toCharArray()[0].toNumber()];
+            w += (m == null) ? 6 : m[2];
+        }
+        return w;
     }
 
     // 45678 -> "45,678": the design groups thousands, and toString() never will

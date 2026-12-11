@@ -7,16 +7,17 @@
       name="@Strings.AppName"
       type="watchface"
       minApiLevel="5.0.0"
-      version="0.1.4">
+      version="0.2.0">
     <iq:products>
       <iq:product id="venusq2"/>
       <iq:product id="venusq2m"/>
     </iq:products>
     <iq:permissions>
       <iq:uses-permission id="UserProfile"/>
-      <!-- SensorHistory only: the SDK REJECTS 'Sensor' for app type watchface unless Background is also
-           selected, and a watch face cannot take Background. So Activity.getActivityInfo().currentHeartRate
-           is not a legal source here - the newest sample from SensorHistory is. -->
+      <!-- SensorHistory is needed for the body-battery history. The SDK REJECTS 'Sensor' for app type
+           watchface unless Background is also selected, and a face cannot take Background, so
+           Activity.getActivityInfo().currentHeartRate is not a legal primary source here: heart rate comes
+           from ActivityMonitor.getHeartRateHistory behind a `has` guard, then the HR complication. -->
       <iq:uses-permission id="SensorHistory"/>
       <iq:uses-permission id="Positioning"/>
       <iq:uses-permission id="ComplicationSubscriber"/>
