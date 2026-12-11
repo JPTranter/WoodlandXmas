@@ -9,16 +9,16 @@ module DevData {
     // the index in the bottom right, so a colour can be chosen on the wrist. Never ship true.
     const CYCLE_BG = false;
 
-    const TIME = "23:59";
-    const DATE = "Wed 31";
-    const HR = 140;
-    const STEPS = 45678;
-    const DIST = 9990000;    // centimetres: 9990000 -> 99.9 km (ActivityMonitor distance is in cm)
+    const TIME = "12:34";
+    const DATE = "Wed 15";
+    const HR = 120;
+    const STEPS = 12345;
+    const DIST = 1234000;    // centimetres: 9990000 -> 99.9 km (ActivityMonitor distance is in cm)
     const ZONE = 3;
-    const BATTERY = 80;
-    const STRESS = 80;       // 0-100
+    const BATTERY = 55;
+    const STRESS = 50;       // 0-100
     const SUNRISE = "06:12";
     const SUNSET = "18:47";
-    const WEATHER = 210;     // tenths of a degree: 210 -> 21.0
+    const WEATHER = 150;     // tenths of a degree: 210 -> 21.0
     const UNREAD = true;
 }
