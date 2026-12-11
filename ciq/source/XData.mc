@@ -179,27 +179,37 @@ module XData {
     // wrist that was being worn; the history's newest sample covers that gap. Both need the Sensor and
     // SensorHistory permissions, which the manifest now declares.
     function heartRate() as Lang.Number {
+        // Adopted from GarminSteampunkWatchface, which ships and had already solved this: feature-detect with
+        // `has`, prefer the near-real-time activity value, and fall back to ActivityMonitor's history - the
+        // documented watch-face path. INVALID_HR_SAMPLE is a sentinel, not a reading.
+        if (Toybox has :Activity) {
+            try {
+                var act = Activity.getActivityInfo();
+                if (act != null) {
+                    var hr = act.currentHeartRate;
+                    if (hr != null && hr > 0 && hr != ActivityMonitor.INVALID_HR_SAMPLE) {
+                        return hr as Lang.Number;
+                    }
+                }
+            } catch (e) {
+            }
+        }
+        if (ActivityMonitor has :getHeartRateHistory) {
+            try {
+                var it = ActivityMonitor.getHeartRateHistory(null, true);   // true: newest first
+                if (it != null) {
+                    var sample = it.next();
+                    if (sample != null && sample.heartRate != null
+                        && sample.heartRate != ActivityMonitor.INVALID_HR_SAMPLE) {
+                        return sample.heartRate as Lang.Number;
+                    }
+                }
+            } catch (e) {
+            }
+        }
         var hrc = complicationNumber(Complications.COMPLICATION_TYPE_HEART_RATE);
         if (hrc != null && (hrc as Lang.Number) > 0) {
             return hrc as Lang.Number;
-        }
-        try {
-            var act = Activity.getActivityInfo();
-            if (act != null && act.currentHeartRate != null) {
-                return act.currentHeartRate as Lang.Number;
-            }
-        } catch (e) {
-        }
-        try {
-            var it = SensorHistory.getHeartRateHistory(null);
-            if (it != null) {
-                var sample = it.next();
-                // a SensorSample carries its reading in `data`, not a per-sensor field name
-                if (sample != null && sample.data != null) {
-                    return (sample.data as Lang.Number);
-                }
-            }
-        } catch (e) {
         }
         return 0;
     }
