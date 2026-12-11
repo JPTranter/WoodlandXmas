@@ -4,3 +4,4 @@ release/
 __pycache__/
 *.pyc
 .venv*/
+ciq/keys/
