@@ -57,6 +57,10 @@ OPTS = dict(top=M.hex_rgb("#E1C48D"), mid=M.hex_rgb("#E9CC96"), bottom=M.hex_rgb
 # the design's colon is heavier than Urbanist's (14 px dots against 11), so its mask is dilated
 # instead of scaled: scaling matched the dots but pushed the colon 12 px out of its box
 RUN_SCALE = {}
+# the design's face is a bold raised plate: the clock is set Bold and dilated, the values SemiBold, and the
+# small runs stay Medium so a 1 px rim cannot eat a 4 px stroke
+RUN_INSTANCE = {"clock-2": "Bold", "clock-3": "Bold", "clock-5": "Bold", "clock-9": "Bold"}
+RUN_DIL = {"clock-2": 1, "clock-3": 1, "clock-5": 1, "clock-9": 1}
 RUN_DILATE = {"clock-c": 2}
 # a dilated glyph gets taller, and the auto-fit below would shrink the font to cancel that out, so this
 # run keeps its design ink height and is allowed to grow
@@ -64,17 +68,18 @@ NO_FIT = set()   # auto-fit handles every run now that dilation survives the cro
 
 
 def render_at(string, box_h, opts, tol=1, fit=True):
+    inst = opts.get("instance", "Medium")
     """Render the glyphs so their FINAL box height (bevel + shadow included) equals box_h."""
     ink_h = box_h
     best = None
     for _ in range(5):
         if not fit:
-            font = M.load_font(FONT, ink_h)
+            font = M.load_font(FONT, ink_h, inst)
             c = M.compose(string, font, opts)
             arr = np.array(c)
             ys, xs = np.where(arr[..., 3] > 8)
             return c.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
-        font = M.load_font(FONT, ink_h)
+        font = M.load_font(FONT, ink_h, inst)
         c = M.compose(string, font, opts)
         arr = np.array(c)
         ys, xs = np.where(arr[..., 3] > 8)
@@ -103,8 +108,16 @@ def main():
         if scale != 1.0:
             ih = int(round(ih * scale))
         opts = dict(OPTS)
+        opts["emboss"] = True
+        opts["emboss_k"] = 0.35
+        # a 1 px rim covers ~60 % of a 5 px stroke: keep it for the clock only, emboss everywhere else
+        opts["bevel"] = ih >= 40
+        opts["bevel_px"] = 1
+        opts["instance"] = RUN_INSTANCE.get(label, "SemiBold")
         if label in RUN_DILATE:
             opts["mask_dilate"] = RUN_DILATE[label]
+        if label in RUN_DIL:
+            opts["mask_dilate"] = RUN_DIL[label]
         glyphs = render_at(s, ih, opts, fit=label not in NO_FIT)
         # a scaled run is centred in its own box
         gx = x0 + ((x1 - x0 + 1) - glyphs.width) // 2

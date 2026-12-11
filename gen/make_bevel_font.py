@@ -97,8 +97,8 @@ def bevel(mask, spec, dark, px=1):
         u = np.zeros_like(m); u[k:, k:] = m[:-k, :-k]
         m_down_right &= d
         m_up_left &= u
-    light = m & ~m_down_right                   # edge whose inner neighbour is missing: top-left
-    darkr = m & ~m_up_left                      # bottom-right edge
+    light = m & ~m_up_left                      # up-left neighbour outside: the TOP-LEFT edge
+    darkr = m & ~m_down_right                   # down-right neighbour outside: the BOTTOM-RIGHT edge
     h, w = m.shape
     rgb = np.zeros((h, w, 3), np.uint8)
     rgb[light] = spec
@@ -117,7 +117,7 @@ def emboss_shade(mask, fill_rgb, spec, dark, k=0.55, radius=0.8):
     """
     h = np.array(mask.filter(ImageFilter.GaussianBlur(radius)), np.float32) / 255.0
     gy, gx = np.gradient(h)
-    lam = -(gx + gy) / np.sqrt(2.0)          # light from the top-left
+    lam = (gx + gy) / np.sqrt(2.0)           # RAISED: brightness where the surface climbs toward the light
     lam = np.clip(lam * k * 6.0, -1.0, 1.0)
     base = np.array(fill_rgb.convert("RGB"), np.float32)
     spec_a = np.clip(lam, 0, 1)[..., None]
@@ -161,6 +161,9 @@ def compose(text, font, opts):
     if opts.get("emboss"):
         shaded = emboss_shade(mask, fill, opts["spec"], opts["dark"], opts.get("emboss_k", 0.55))
         canvas.alpha_composite(shaded, (8, 8))
+        if opts.get("bevel"):
+            bv = bevel(mask, opts["spec"], opts["dark"], opts.get("bevel_px", 1))
+            canvas.alpha_composite(bv, (8, 8))
     elif opts["bevel"]:
         bv = bevel(mask, opts["spec"], opts["dark"], opts.get("bevel_px", 1))
         canvas.alpha_composite(bv, (8, 8))
