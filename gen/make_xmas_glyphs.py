@@ -29,6 +29,10 @@ XML = os.path.join(DRAW, "drawables.xml")
 MC = os.path.join(ROOT, "ciq", "source", "XGlyphs.mc")
 
 SIZES = {
+    # bpm / km / degreeC: the user's spec, half the heart-rate size of 26
+    "unit": (13, "SemiBold", "bpmk°C "),
+    # the battery, 20 % down from the 21 px small atlas
+    "batt": (17, "SemiBold", "0123456789%"),
     #        ink  instance   charset
     "time": (66, "Bold", "0123456789:"),
     "val":  (26, "SemiBold", "0123456789:.,°Cbpkm "),

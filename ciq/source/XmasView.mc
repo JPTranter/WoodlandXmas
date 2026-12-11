@@ -4,19 +4,39 @@ using Toybox.Graphics;
 // The Christmas / winter-forest skin.
 class XmasView extends WatchUi.WatchFace {
 
+    hidden const TIME_INK = 66;
+    hidden const VAL_INK = 26;
+    hidden const SMALL_INK = 21;
+    hidden const UNIT_INK = 13;
+    hidden const BATT_INK = 17;
+
     hidden var mPlate;
     hidden var mAccents;
     hidden var mTime;
     hidden var mVal;
     hidden var mSmall;
+    hidden var mUnit;
+    hidden var mBatt;
+    hidden var mEnvelope;
+    hidden var mArc;
+    hidden var mCapLit;
+    hidden var mCapOff;
 
     function initialize() {
         WatchFace.initialize();
         mPlate = WatchUi.loadResource(Rez.Drawables.XmasPlate);
-        mAccents = WatchUi.loadResource(Rez.Drawables.XmasAccents);
+        mEnvelope = WatchUi.loadResource(Rez.Drawables.XmasEnvelope);
+        mArc = new [11]; mCapLit = new [5]; mCapOff = new [5];
+        for (var i = 0; i < 11; i++) { mArc[i] = WatchUi.loadResource(XAccents.ARC[i]); }
+        for (var j = 0; j < 5; j++) {
+            mCapLit[j] = WatchUi.loadResource(XAccents.CAP_LIT[j]);
+            mCapOff[j] = WatchUi.loadResource(XAccents.CAP_OFF[j]);
+        }
         mTime = loadTable(XGlyphs.TIME_GLYPH);
         mVal = loadTable(XGlyphs.VAL_GLYPH);
         mSmall = loadTable(XGlyphs.SMALL_GLYPH);
+        mUnit = loadTable(XGlyphs.UNIT_GLYPH);
+        mBatt = loadTable(XGlyphs.BATT_GLYPH);
     }
 
     // the generated tables hold ResourceIds; drawBitmap wants a loaded bitmap
@@ -43,18 +63,33 @@ class XmasView extends WatchUi.WatchFace {
         dc.setColor(Graphics.COLOR_TRANSPARENT, Graphics.COLOR_BLACK);
         dc.clear();
         dc.drawBitmap(0, 0, mPlate);
-        dc.drawBitmap(0, 0, mAccents);
+        // the accents are FUNCTIONAL, not a still: the arc shows the body battery, the capsules the heart zone
+        var lvl = DevData.BATTERY / 10;
+        if (lvl < 0) { lvl = 0; }
+        if (lvl > 10) { lvl = 10; }
+        dc.drawBitmap(XAccents.ARC_X, XAccents.ARC_Y, mArc[lvl]);
+        for (var c = 0; c < 5; c++) {
+            var bmp = (c < DevData.ZONE) ? mCapLit[c] : mCapOff[c];
+            dc.drawBitmap(XAccents.CAP_X + c * XAccents.CAP_PITCH, XAccents.CAP_Y, bmp);
+        }
+        // the message indicator only when there is an unread message
+        if (DevData.UNREAD) {
+            dc.drawBitmap(30, 28, mEnvelope);
+        }
 
         run(dc, mTime, XGlyphs.TIME_METRIC, XLayout.CLOCK_X, XLayout.CLOCK_Y, DevData.TIME);
         run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.DATE_X, XLayout.DATE_Y, DevData.DATE);
         // the unit belongs to the reading: one string, one size, its own spacing
-        run(dc, mVal, XGlyphs.VAL_METRIC, XLayout.HR_X, XLayout.HR_Y, DevData.HR.toString() + " bpm");
-        run(dc, mVal, XGlyphs.VAL_METRIC, XLayout.STEPS_X, XLayout.STEPS_Y, grouped(DevData.STEPS));
-        run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.DIST_X, XLayout.DIST_Y, distance() + " km");
-        run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.TEMP_X, XLayout.TEMP_Y, temperature() + " °C");
+        var hrEnd = run(dc, mVal, XGlyphs.VAL_METRIC, XLayout.HR_X, XLayout.HR_Y, DevData.HR.toString());
+        run(dc, mUnit, XGlyphs.UNIT_METRIC, hrEnd + 4, XLayout.HR_Y + VAL_INK - UNIT_INK, "bpm");
+        run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.STEPS_X, XLayout.STEPS_Y, grouped(DevData.STEPS));
+        var kmEnd = run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.DIST_X, XLayout.DIST_Y, distance());
+        run(dc, mUnit, XGlyphs.UNIT_METRIC, kmEnd + 4, XLayout.DIST_Y + SMALL_INK - UNIT_INK, "km");
+        var degEnd = run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.TEMP_X, XLayout.TEMP_Y, temperature());
+        run(dc, mUnit, XGlyphs.UNIT_METRIC, degEnd + 4, XLayout.TEMP_Y + SMALL_INK - UNIT_INK, "°C");
         run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.RISE_X, XLayout.RISE_Y, DevData.SUNRISE);
         run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.SET_X, XLayout.SET_Y, DevData.SUNSET);
-        run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.BAT_X, XLayout.BAT_Y, DevData.BATTERY.toString() + "%");
+        run(dc, mBatt, XGlyphs.BATT_METRIC, XLayout.BAT_X, XLayout.BAT_Y, DevData.BATTERY.toString() + "%");
     }
 
     // DevData.DIST is CENTIMETRES, as ActivityMonitor reports it: 9990000 -> "99.9"
@@ -88,7 +123,7 @@ class XmasView extends WatchUi.WatchFace {
         return out;
     }
 
-    // one string, drawn glyph by glyph from the bitmap tables
+    // one string, drawn glyph by glyph from the bitmap tables; returns the pen so a unit can hug its value
     function run(dc, glyphs, metrics, x, y, text) {
         var pen = x;
         for (var i = 0; i < text.length(); i++) {
@@ -104,5 +139,6 @@ class XmasView extends WatchUi.WatchFace {
             }
             pen += m[2];
         }
+        return pen;
     }
 }

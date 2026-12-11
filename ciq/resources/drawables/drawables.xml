@@ -107,6 +107,45 @@
     <bitmap id="XgfSmall34" filename="xgf_small_34.png"/>
       <bitmap id="XgfSmall35" filename="xgf_small_35.png"/>
     <bitmap id="XgfSmall36" filename="xgf_small_36.png"/>
+      <bitmap id="XgfUnit0" filename="xgf_unit_0.png"/>
+    <bitmap id="XgfUnit1" filename="xgf_unit_1.png"/>
+    <bitmap id="XgfUnit2" filename="xgf_unit_2.png"/>
+    <bitmap id="XgfUnit3" filename="xgf_unit_3.png"/>
+    <bitmap id="XgfUnit4" filename="xgf_unit_4.png"/>
+    <bitmap id="XgfUnit5" filename="xgf_unit_5.png"/>
+    <bitmap id="XgfBatt0" filename="xgf_batt_0.png"/>
+    <bitmap id="XgfBatt1" filename="xgf_batt_1.png"/>
+    <bitmap id="XgfBatt2" filename="xgf_batt_2.png"/>
+    <bitmap id="XgfBatt3" filename="xgf_batt_3.png"/>
+    <bitmap id="XgfBatt4" filename="xgf_batt_4.png"/>
+    <bitmap id="XgfBatt5" filename="xgf_batt_5.png"/>
+    <bitmap id="XgfBatt6" filename="xgf_batt_6.png"/>
+    <bitmap id="XgfBatt7" filename="xgf_batt_7.png"/>
+    <bitmap id="XgfBatt8" filename="xgf_batt_8.png"/>
+    <bitmap id="XgfBatt9" filename="xgf_batt_9.png"/>
+    <bitmap id="XgfBatt10" filename="xgf_batt_10.png"/>
+    <bitmap id="XmasArc0" filename="xmas_arc_0.png"/>
+    <bitmap id="XmasArc1" filename="xmas_arc_1.png"/>
+    <bitmap id="XmasArc2" filename="xmas_arc_2.png"/>
+    <bitmap id="XmasArc3" filename="xmas_arc_3.png"/>
+    <bitmap id="XmasArc4" filename="xmas_arc_4.png"/>
+    <bitmap id="XmasArc5" filename="xmas_arc_5.png"/>
+    <bitmap id="XmasArc6" filename="xmas_arc_6.png"/>
+    <bitmap id="XmasArc7" filename="xmas_arc_7.png"/>
+    <bitmap id="XmasArc8" filename="xmas_arc_8.png"/>
+    <bitmap id="XmasArc9" filename="xmas_arc_9.png"/>
+    <bitmap id="XmasArc10" filename="xmas_arc_10.png"/>
+    <bitmap id="XmasCapU0" filename="xmas_cap_u_0.png"/>
+    <bitmap id="XmasCapL0" filename="xmas_cap_l_0.png"/>
+    <bitmap id="XmasCapU1" filename="xmas_cap_u_1.png"/>
+    <bitmap id="XmasCapL1" filename="xmas_cap_l_1.png"/>
+    <bitmap id="XmasCapU2" filename="xmas_cap_u_2.png"/>
+    <bitmap id="XmasCapL2" filename="xmas_cap_l_2.png"/>
+    <bitmap id="XmasCapU3" filename="xmas_cap_u_3.png"/>
+    <bitmap id="XmasCapL3" filename="xmas_cap_l_3.png"/>
+    <bitmap id="XmasCapU4" filename="xmas_cap_u_4.png"/>
+    <bitmap id="XmasCapL4" filename="xmas_cap_l_4.png"/>
+    <bitmap id="XmasEnvelope" filename="xmas_envelope.png"/>
   </drawables>
 
     <!-- second extraction pass: gpt-5.6-sol-pro boxes; every crop keeps its template box, so it is
