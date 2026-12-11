@@ -118,11 +118,30 @@ module XData {
             "time" => pad2(hh) + ":" + pad2(clock.min),
             "date" => dowName(g.day_of_week) + " " + (g.day as Lang.Number).toString(),
             "hr" => hrv, "steps" => steps, "dist" => dist, "zone" => zone,
-            "battery" => System.getSystemStats().battery, "stress" => stress,
+            "battery" => batteryPct(), "stress" => stress,
             "sunrise" => rise, "sunset" => set, "weather" => t10, "cond" => cond,
             "unread" => hasMessage(),
             "imperial" => (settings.distanceUnits == System.UNIT_STATUTE)
         };
+    }
+
+    // System.Stats.battery is a FLOAT on this generation of firmware, and the battery glyph atlas has no
+    // decimal point: handing the float straight to toString() draws the digits, skips the dot (there is no
+    // glyph) and then draws its trailing zeros - "96.000000%" reads as "96000000%". Round it, and clamp so
+    // a firmware that reports above 100 or below 0 cannot draw a value the rail disagrees with.
+    function batteryPct() as Lang.Number {
+        var b = System.getSystemStats().battery;
+        var n = 0;
+        if (b instanceof Lang.Float) {
+            // round, do not truncate: 96.9 % is a 97 % battery, and truncation also made the rail disagree
+            // with the number by a pixel of travel
+            n = (Math.round(b) as Lang.Number);
+        } else if (b instanceof Lang.Number) {
+            n = b as Lang.Number;
+        }
+        if (n < 0) { n = 0; }
+        if (n > 100) { n = 100; }
+        return n;
     }
 
     // The mail mark reads the phone's NOTIFICATION COUNT: the only channel a watch face has, and only
