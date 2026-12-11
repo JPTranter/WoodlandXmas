@@ -24,11 +24,13 @@ ROOT = os.path.dirname(HERE)
 # box bottom, so a run that is right reads 0.
 ELEMENTS = {
     "battery 80%":   (250, 28, 300, 56, 50, 34),
-    "date":          (110, 54, 205, 86, 81, 58),
+    "date":          (110, 54, 205, 82, 81, 58),   # stops 1 px below the design bottom: the plate's
+                                                  # ornament string runs diagonally from y 82 at x 144
     "clock":         (48, 96, 250, 172, 167, 100),
     "hr digits":     (43, 190, 96, 226, 220, 193),
     "bpm":           (101, 195, 140, 226, 220, 204),
-    "steps":         (44, 240, 124, 270, 268, 243),
+    "steps":         (44, 240, 124, 270, 264, 243),   # 264: the DIGIT baseline; the comma reaches 268
+                                                   # and a comma is not a baseline
     "distance":      (194, 240, 240, 270, 264, 243),
     "km":            (243, 248, 272, 270, 264, 248),
     "temperature":   (122, 276, 172, 304, 300, 280),
@@ -37,10 +39,10 @@ ELEMENTS = {
     "sunset":        (214, 302, 280, 332, 325, 305),
 }
 
-# The capture is measured on a LUMINANCE cut, the design layer on ALPHA, so the build's box starts and ends
-# about 2 px inside the design's. The gate compares bottoms after that constant, and says so, instead of
-# pretending the two bases are identical.
-BASIS_OFFSET = 2
+# Both bases are now comparable: every target is a descender-free baseline, and the luminance cut is low
+# enough to include the anti-aliased edge. The earlier 2 px "basis" fudge compensated for targets that were
+# measured WITH descenders - correcting the targets made the fudge wrong.
+BASIS_OFFSET = 0
 
 
 # a unit (bpm / km / degrees) is HALF its value's size by design, so it is judged on its cap top
@@ -77,12 +79,18 @@ def main():
         top, bot = y0 + int(ys.min()), y0 + int(ys.max())
         dt, db = top - d_top, bot - (d_bot - BASIS_OFFSET)
         unit = name in UNIT_NAMES
+        # report WHERE the offending ink is: a window that clips an ornament reports the union and reads as
+        # a baseline error, which cost a false "+7 on the date" once
+        where = ""
+        if abs((dt if unit else db)) > args.tol:
+            xs2 = np.where(win.any(0))[0]
+            where = " (ink x %d..%d)" % (x0 + int(xs2.min()), x0 + int(xs2.max()))
         judged = dt if unit else db
         flag = "" if abs(judged) <= args.tol else ("  <-- CAP TOP OFF" if unit else "  <-- BASELINE OFF")
         if abs(judged) > args.tol:
             bad += 1
-        print("%-14s %-17s %-17s %6d %6d%s"
-              % (name, "%d..%d" % (d_top, d_bot), "%d..%d" % (top, bot), dt, db, flag))
+        print("%-14s %-17s %-17s %6d %6d%s%s"
+              % (name, "%d..%d" % (d_top, d_bot), "%d..%d" % (top, bot), dt, db, flag, where))
     print("\n%d of %d elements are off by more than %d px" % (bad, len(ELEMENTS), args.tol))
     return 0 if bad == 0 else 1
 
