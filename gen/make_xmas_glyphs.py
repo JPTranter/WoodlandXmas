@@ -32,7 +32,7 @@ SIZES = {
     #        ink  instance   charset
     "time": (66, "Bold", "0123456789:"),
     "val":  (26, "SemiBold", "0123456789:.,°Cbpkm "),
-    "small": (21, "SemiBold", "0123456789:.,%°C" + "".join(dict.fromkeys("SunMonTueWedThuFriSat")) + "kmbp"),
+    "small": (21, "SemiBold", "0123456789:.,%°C- " + "".join(dict.fromkeys("SunMonTueWedThuFriSat")) + "kmbp"),
 }
 
 OPTS = dict(top=M.hex_rgb("#E1C48D"), mid=M.hex_rgb("#E9CC96"), bottom=M.hex_rgb("#B29055"),
