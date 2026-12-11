@@ -89,3 +89,24 @@ The remaining gap is softness, not reach: the design's shadow hugs the stroke an
 than mine. The composite against the design now measures mean Δ 19.6 / 255, 76 % of pixels within 24.
 
 `shadow_zoom.png` is the 4× clock and `140 bpm` comparison; `final_vs_design.png` the whole face.
+
+## Six defects from the user's read of the composite — 2026-12-11
+
+| complaint | cause | fix |
+|---|---|---|
+| `80%` too small | the design set it at **14 px** ink | set to the 26 px floor → 61 × 25 measured |
+| day and date too small | the design set `Wed 31` at **21 px** | set to 26 px floor → 101 × 24 |
+| sunrise drawn in two parts | I had grounded NB3's own runs, and NB3 split `06:12` into `06:1` + `2` | every string is now ONE run; the gap is gone |
+| steps too far right | a wider run centred on the design's box drifts right | runs are now **left-aligned** to the design's ink left edge |
+| envelope has no drop shadow | the icons layer is a raw PNG with no shadow | the mark is composited through the same shadow pass (blur 2.2, +1/+3, 95 %) |
+
+Measured on my layer: `80%` 61 × 25 at x 253..313, `Wed 31` 101 × 24 at x 114..214, `06:12` one run 53 wide.
+
+**The cost, stated plainly:** these three runs are now ~1.9× the design's own size, so the composite against the
+design measures mean Δ **29.0 / 255**, worse than the 19.6 before the change. That is the floor colliding with a
+layout that ignored it — `80%` now ends at x 313 of 320, and `Wed 31` runs 12 px past the design's right edge.
+Both fit the panel; neither fits the design's field. Widening those two fields is `Layout.mc` work, not render
+work.
+
+Still under the floor and untouched because they were not on the list: `99.9` (19), `21.0` (18), `06:12` and
+`18:47` (18), and the units (`bpm` 18, `km` 14, `°C` 15).

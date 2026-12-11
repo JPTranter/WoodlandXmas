@@ -22,29 +22,27 @@ import make_bevel_font as M          # noqa: E402
 ROOT = os.path.dirname(HERE)
 FONT = r"C:\Users\jptra\Projects\VenuSq2Readouts\gen\fonts-src\Urbanist.ttf"
 
-# every RUN of the design's own text layer, labelled from out/runs_numbered.png
-# (label, string, box x0, y0, x1, y1) in panel px
-GROUPS = [
-    ("battery",  "80%",     (252, 34, 290, 50)),
-    ("date-w",   "Wed",     (112, 58, 167, 82)),
-    ("date-d",   "31",      (176, 59, 203, 82)),
-    ("clock-2",  "2",       (47, 100, 93, 166)),
-    ("clock-3",  "3",       (99, 100, 144, 167)),
-    ("clock-c",  ":",       (153, 113, 166, 158)),
-    ("clock-5",  "5",       (175, 101, 220, 167)),
-    ("clock-9",  "9",       (226, 100, 271, 167)),
-    ("hr-1",     "1",       (44, 193, 56, 220)),
-    ("hr-40",    "40",      (63, 192, 102, 221)),
-    ("hr-unit",  "bpm",     (109, 204, 146, 224)),
-    ("steps",    "45,678",  (42, 243, 123, 269)),
-    ("dist",     "99.9",    (195, 243, 246, 265)),
-    ("dist-unit", "km",     (253, 248, 278, 264)),
-    ("temp-21",  "21",      (123, 280, 146, 300)),
-    ("temp-dot0", ".0",     (152, 280, 170, 300)),
-    ("temp-unit", "°C", (177, 283, 197, 300)),
-    ("rise",     "06:1",    (40, 305, 86, 326)),
-    ("rise-2",   "2",       (92, 305, 105, 325)),
-    ("set",      "18:47",   (216, 305, 279, 326)),
+# ONE RUN PER STRING, as the face draws them. The design's bright-ink box is the anchor and every READING is
+# held at the 26 px floor even where the design set it smaller (80 %, the date, the sun times). Units keep the
+# design's size: a unit is not a reading.
+# The user's list, item by item: the battery and the date go up to the 26 px floor, the sun times are drawn as
+# ONE string each, the steps run is left-aligned so a wider run grows to the RIGHT of the design's box instead of
+# drifting, and every other reading keeps the size the design set (they are still under the floor and are on the
+# Layout.mc list, not this render's).
+RUNS = [
+    # label, string, design ink box (x0, y0, x1, y1), target ink height
+    ("battery",   "80%",      (253, 35, 289, 48),   26),
+    ("date",      "Wed 31",   (113, 59, 202, 79),   26),
+    ("clock",     "23:59",    (48, 101, 270, 166),  66),
+    ("hr",        "140",      (45, 193, 101, 218),  26),
+    ("hr-unit",   "bpm",      (109, 205, 145, 222), 18),
+    ("steps",     "45,678",   (43, 244, 122, 267),  24),
+    ("dist",      "99.9",     (195, 244, 245, 262), 19),
+    ("dist-unit", "km",       (254, 249, 277, 262), 14),
+    ("temp",      "21.0",     (124, 281, 170, 298), 18),
+    ("temp-unit", "°C",  (178, 284, 196, 298), 15),
+    ("rise",      "06:12",    (41, 306, 104, 323),  18),
+    ("set",       "18:47",    (216, 306, 278, 323), 18),
 ]
 
 OPTS = dict(top=M.hex_rgb("#E1C48D"), mid=M.hex_rgb("#E9CC96"), bottom=M.hex_rgb("#B29055"),
@@ -60,9 +58,9 @@ OPTS = dict(top=M.hex_rgb("#E1C48D"), mid=M.hex_rgb("#E9CC96"), bottom=M.hex_rgb
 RUN_SCALE = {}
 # the design's face is a bold raised plate: the clock is set Bold and dilated, the values SemiBold, and the
 # small runs stay Medium so a 1 px rim cannot eat a 4 px stroke
-RUN_INSTANCE = {"clock-2": "Bold", "clock-3": "Bold", "clock-5": "Bold", "clock-9": "Bold"}
-RUN_DIL = {"clock-2": 1, "clock-3": 1, "clock-5": 1, "clock-9": 1}
-RUN_DILATE = {"clock-c": 2}
+RUN_INSTANCE = {"clock": "Bold"}
+RUN_DIL = {"clock": 1}
+RUN_DILATE = {}
 # a dilated glyph gets taller, and the auto-fit below would shrink the font to cancel that out, so this
 # run keeps its design ink height and is allowed to grow
 NO_FIT = set()   # auto-fit handles every run now that dilation survives the crop
@@ -126,12 +124,14 @@ def main():
 
     layer = Image.new("RGBA", (320, 360), (0, 0, 0, 0))
     rows = []
-    for label, s, (x0, y0, x1, y1) in GROUPS:
+    for label, s, (x0, y0, x1, y1), target_h in RUNS:
         ink = design_ink(x0, y0, x1, y1)
-        ih, px0, py0 = (ink[3], ink[0], ink[1]) if ink else (y1 - y0 + 1, x0, y0)
-        scale = RUN_SCALE.get(label, 1.0)
-        if scale != 1.0:
-            ih = int(round(ih * scale))
+        if ink is None:
+            ix0, iy0, iw, ih = x0, y0, x1 - x0 + 1, y1 - y0 + 1
+        else:
+            ix0, iy0, iw, ih = ink
+
+        ih = target_h
         opts = dict(OPTS)
         opts["emboss"] = True
         opts["emboss_k"] = 0.35
@@ -145,9 +145,13 @@ def main():
             opts["mask_dilate"] = RUN_DIL[label]
         glyphs, gdx, gdy = render_at(s, ih, opts, fit=label not in NO_FIT)
         # a scaled run is centred in its own box
-        # align the INK to the design's box; the shadow is free to fall outside it
-        layer.alpha_composite(glyphs, (max(px0 - gdx, 0), max(py0 - gdy, 0)))
-        rows.append((label, s, (x0, y0, x1, y1), glyphs.width - gdx, glyphs.height - gdy))
+        # centre on the design's ink centre, sit the ink bottom on the design's ink bottom
+        gw = glyphs.width - gdx
+        gh = glyphs.height - gdy
+        px = ix0                      # left-aligned: a wider run grows right, never drifts
+        py = iy0 + ih - gh            # ink bottom on the design's ink bottom
+        layer.alpha_composite(glyphs, (max(px - gdx, 0), max(py - gdy, 0)))
+        rows.append((label, s, (ix0, iy0, ix0 + iw - 1, iy0 + ih - 1), glyphs.width - gdx, glyphs.height - gdy))
 
     layer.save(a.out)
     print("%-8s %-10s %-22s %-14s %s" % ("group", "string", "NB3 box (x0 y0 x1 y1)", "NB3 w x h", "mine ink w x h"))
