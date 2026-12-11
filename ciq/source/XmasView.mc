@@ -1,6 +1,8 @@
 using Toybox.WatchUi;
 using Toybox.Graphics;
 using Toybox.Math;
+using Toybox.Lang;
+using Toybox.System;
 
 // The Christmas / winter-forest skin.
 class XmasView extends WatchUi.WatchFace {
@@ -23,6 +25,8 @@ class XmasView extends WatchUi.WatchFace {
     hidden var mBatt;
     hidden var mEnvelope;
     hidden var mArcBase;
+    hidden var _v as Lang.Dictionary or Null;
+    hidden var _lastMin = -1;
     hidden var mCapLit;
     hidden var mCapOff;
 
@@ -71,7 +75,8 @@ class XmasView extends WatchUi.WatchFace {
         // line) is always drawn whole, and only the marker travels. Drawn, not cropped, because one
         // frozen instance cannot sit anywhere along the path.
         dc.drawBitmap(XAccents.ARC_X, XAccents.ARC_Y, mArcBase);
-        var pct = DevData.BATTERY;
+        var v = values();
+        var pct = v["battery"] as Lang.Number;
         if (pct < 0) { pct = 0; }
         if (pct > 100) { pct = 100; }
         // Only the TRAVELLED part is painted - as 1 px SEGMENTS along the fitted arc, not fat dots and not
@@ -81,8 +86,11 @@ class XmasView extends WatchUi.WatchFace {
         if (frac > 0.0) {
             var steps = 64;
             dc.setColor(XAccents.LINE_LIT, Graphics.COLOR_TRANSPARENT);
-            var px = XAccents.ARC_X + XAccents.CIRCLE_CX + XAccents.CIRCLE_R;
-            var py = XAccents.ARC_Y + XAccents.CIRCLE_CY;
+            // Start ON the rail at ANG0. Seeding the pen at angle 0 (the circle's rightmost point, far off
+            // the rail) drew one long chord across the whole face before the first on-arc segment.
+            var a0 = XAccents.ANG0 * (3.14159265 / 180.0);
+            var px = XAccents.ARC_X + XAccents.CIRCLE_CX + Math.round(XAccents.CIRCLE_R * Math.cos(a0));
+            var py = XAccents.ARC_Y + XAccents.CIRCLE_CY + Math.round(XAccents.CIRCLE_R * Math.sin(a0));
             for (var i = 1; i <= steps; i++) {
                 var t = i / steps.toDouble();
                 if (t > frac) {
@@ -103,48 +111,58 @@ class XmasView extends WatchUi.WatchFace {
                       XAccents.ARC_Y + XAccents.CIRCLE_CY + XAccents.CIRCLE_R * Math.sin(rad),
                       XAccents.MARK_R);
         for (var c = 0; c < 5; c++) {
-            var bmp = (c < DevData.ZONE) ? mCapLit[c] : mCapOff[c];
+            var bmp = (c < (v["zone"] as Lang.Number)) ? mCapLit[c] : mCapOff[c];
             dc.drawBitmap(XAccents.CAP_X + c * XAccents.CAP_PITCH, XAccents.CAP_Y, bmp);
         }
         // the message indicator only when there is an unread message
-        if (DevData.UNREAD) {
+        if (v["unread"] as Lang.Boolean) {
             dc.drawBitmap(30, 28, mEnvelope);
         }
 
-        run(dc, mTime, XGlyphs.TIME_METRIC, XLayout.CLOCK_X, XLayout.CLOCK_BOTTOM - TIME_INK, DevData.TIME);
-        run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.DATE_X, XLayout.DATE_BOTTOM - SMALL_INK, DevData.DATE);
+        run(dc, mTime, XGlyphs.TIME_METRIC, XLayout.CLOCK_X, XLayout.CLOCK_BOTTOM - TIME_INK, v["time"] as Lang.String);
+        run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.DATE_X, XLayout.DATE_BOTTOM - SMALL_INK, v["date"] as Lang.String);
         // Every run is placed by its BASELINE: y = the row's measured ink bottom - that atlas's ink
         // height, so re-sizing an atlas moves the ink up and leaves the bottom where the design put it.
         // A unit shares its value's baseline, so bpm / km / degrees never float off their digits.
         var hrY = XLayout.HR_BOTTOM - VAL_INK;
-        var hrEnd = run(dc, mVal, XGlyphs.VAL_METRIC, XLayout.HR_X, hrY, DevData.HR.toString());
+        var hrEnd = run(dc, mVal, XGlyphs.VAL_METRIC, XLayout.HR_X, hrY, (v["hr"] as Lang.Number).toString());
         run(dc, mUnit, XGlyphs.UNIT_METRIC, hrEnd + 3, XLayout.HR_BOTTOM - UNIT_INK + XLayout.BPM_DY, "bpm");
         run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.STEPS_X, XLayout.STEPS_BOTTOM - SMALL_INK,
-            grouped(DevData.STEPS));
+            grouped(v["steps"] as Lang.Number));
         var kmEnd = run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.DIST_X,
-                        XLayout.DIST_BOTTOM - SMALL_INK, distance());
+                        XLayout.DIST_BOTTOM - SMALL_INK, distance(v["dist"] as Lang.Number, v["imperial"] as Lang.Boolean));
         run(dc, mUnit, XGlyphs.UNIT_METRIC, kmEnd + 3, XLayout.DIST_BOTTOM - UNIT_INK + XLayout.KM_DY, "km");
         var degEnd = run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.TEMP_X,
-                         XLayout.TEMP_BOTTOM - SMALL_INK, temperature());
+                         XLayout.TEMP_BOTTOM - SMALL_INK, temperature(v["weather"] as Lang.Number));
         run(dc, mUnit, XGlyphs.UNIT_METRIC, degEnd + 3, XLayout.TEMP_BOTTOM - UNIT_INK + XLayout.DEG_DY, "°C");
         run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.RISE_X, XLayout.RISE_BOTTOM - SMALL_INK,
-            DevData.SUNRISE);
-        run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.SET_X, XLayout.SET_BOTTOM - SMALL_INK, DevData.SUNSET);
+            v["sunrise"] as Lang.String);
+        run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.SET_X, XLayout.SET_BOTTOM - SMALL_INK, v["sunset"] as Lang.String);
         run(dc, mBatt, XGlyphs.BATT_METRIC, XLayout.BAT_X, XLayout.BAT_BOTTOM - BATT_INK,
-            DevData.BATTERY.toString() + "%");
+            (v["battery"] as Lang.Number).toString() + "%");
     }
 
-    // DevData.DIST is CENTIMETRES, as ActivityMonitor reports it: 9990000 -> "99.9"
-    function distance() {
-        var cm = DevData.DIST;            // centimetres: 9990000 cm = 99.9 km
+    // The readings, refreshed when the minute changes: a watch face redraws every second, but only the
+    // clock can change that often and the rest costs sensor reads.
+    function values() as Lang.Dictionary {
+        var m = System.getClockTime().min;
+        if (_v == null || m != _lastMin) {
+            _v = XData.read();
+            _lastMin = m;
+        }
+        return _v as Lang.Dictionary;
+    }
+
+    // ActivityMonitor distance is CENTIMETRES: 9990000 -> "99.9"
+    function distance(cm as Lang.Number, imperial as Lang.Boolean) {
         var whole = cm / 100000;          // divided by 100 (metres) before, which lost the scale
         var tenth = (cm % 100000) / 10000;
         return whole.toString() + "." + tenth.toString();
     }
 
-    // DevData.WEATHER is TENTHS of a degree: 210 -> "21.0", -300 -> "-30.0"
-    function temperature() {
-        var t = DevData.WEATHER;
+    // temperature arrives in TENTHS of a degree: 210 -> "21.0", -300 -> "-30.0"
+    function temperature(t10 as Lang.Number) {
+        var t = t10;
         var neg = t < 0;
         if (neg) { t = -t; }
         var s = (t / 10).toString() + "." + (t % 10).toString();

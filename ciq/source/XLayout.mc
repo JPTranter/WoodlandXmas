@@ -41,7 +41,8 @@ module XLayout {
     // descender (p), km carries neither, so one UNIT_INK constant cannot bottom-align all three. These
     // nudges are measured on a 1:1 capture against the design's own unit boxes (bpm 224, km 264,
     // degrees 300): they put each unit's ink bottom on that box.
-    const BPM_DY = -8;
+    const BPM_DY = 0;    // 0, not -8: the -8 came from a measurement window that included a stray line the
+                         // view itself was drawing. With that fixed the unit's baseline is its value's.
     const KM_DY  = -3;
     const DEG_DY = -3;
 

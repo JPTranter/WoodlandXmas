@@ -3,7 +3,7 @@
 // The display elements are being checked before the sensors are wired: battery 80 %, heart zone 3 of
 // 5, stress 80 %. `ciq/make.py build` refuses to produce a release build while PREVIEW is true.
 module DevData {
-    const PREVIEW = true;
+    const PREVIEW = false;
     const PROBE = false;      // temporary: fill the screen red to measure its exact rect
     // Temporary: draw the REAL face with the substrate cycling through ProbeData.HUES on a tap and
     // the index in the bottom right, so a colour can be chosen on the wrist. Never ship true.

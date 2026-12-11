@@ -1,0 +1,199 @@
+// The face's data path: one place that turns the watch's state into the twelve readings.
+//
+// Ported from the source face (LcdView.readValues) so the two faces cannot disagree about what a reading
+// means: distance is CENTIMETRES from ActivityMonitor, temperature is TENTHS of a degree, zone counts the
+// user's HR zones. DevData.PREVIEW keeps the same shape so the simulator can render without sensors.
+
+using Toybox.System;
+using Toybox.Time;
+using Toybox.Time.Gregorian;
+using Toybox.Activity;
+using Toybox.ActivityMonitor;
+using Toybox.UserProfile;
+using Toybox.Position;
+using Toybox.Weather;
+using Toybox.Complications;
+using Toybox.Math;
+using Toybox.Lang;
+
+module XData {
+    var _pos as Position.Location or Null;
+
+    function read() as Lang.Dictionary {
+        if (DevData.PREVIEW) {
+            return {
+                "time" => DevData.TIME, "date" => DevData.DATE, "hr" => DevData.HR,
+                "steps" => DevData.STEPS, "dist" => DevData.DIST, "zone" => DevData.ZONE,
+                "battery" => DevData.BATTERY, "stress" => DevData.STRESS,
+                "sunrise" => DevData.SUNRISE, "sunset" => DevData.SUNSET,
+                "weather" => DevData.WEATHER, "cond" => 0, "unread" => DevData.UNREAD,
+                "imperial" => false
+            };
+        }
+        var clock = System.getClockTime();
+        var settings = System.getDeviceSettings();
+        var hh = clock.hour;
+        if (!settings.is24Hour) {
+            hh = hh % 12;
+            if (hh == 0) { hh = 12; }
+        }
+        var g = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
+
+        var hrv = 0;
+        var act = Activity.getActivityInfo();
+        if (act != null && act.currentHeartRate != null) { hrv = act.currentHeartRate; }
+
+        var steps = 0;
+        var dist = 0;
+        var stress = 0;
+        var mon = ActivityMonitor.getInfo();
+        if (mon != null) {
+            if (mon.steps != null) { steps = mon.steps; }
+            if (mon.distance != null) { dist = mon.distance; }   // CENTIMETRES
+            if (mon.stressScore != null) { stress = mon.stressScore; }
+        }
+
+        var zone = 0;
+        var zones = UserProfile.getHeartRateZones(UserProfile.HR_ZONE_SPORT_GENERIC);
+        if (zones != null && zones.size() > 1) {
+            zone = 1;
+            var i = 1;
+            while (i < zones.size()) {
+                if (hrv >= (zones[i] as Lang.Number)) { zone = i + 1; }
+                i += 1;
+            }
+        }
+
+        var t10 = 0;
+        var cond = -1;
+        var con = Weather.getCurrentConditions();
+        if (con != null && con.temperature != null) {
+            var t = con.temperature.toFloat();
+            if (settings.temperatureUnits == System.UNIT_STATUTE) {
+                t = (t * 9.0 / 5.0) + 32.0;
+            }
+            t10 = (t * 10.0).toNumber();
+            if (con.condition != null) { cond = con.condition; }
+        }
+
+        var rise = "";
+        var set = "";
+        // read the position fresh every time: the system caches it, and it can arrive late
+        var pos = null;
+        var pi = Position.getInfo();
+        if (pi != null && pi.position != null) { pos = pi.position; }
+        if (pos == null) { pos = _pos; }
+        if (pos != null) { _pos = pos; }
+
+        var lat = 0.0;
+        var lon = 0.0;
+        var havePos = false;
+        if (pos != null) {
+            var deg = pos.toDegrees();
+            lat = deg[0].toFloat();
+            lon = deg[1].toFloat();
+            // a zeroed Location means "no fix", not the Gulf of Guinea
+            var alat = (lat < 0) ? -lat : lat;
+            var alon = (lon < 0) ? -lon : lon;
+            if (alat > 0.5 || alon > 0.5) { havePos = true; }
+        }
+        if (havePos) {
+            var s1 = Weather.getSunrise(pos, Time.now());
+            if (s1 != null) {
+                var g1 = Gregorian.info(s1, Time.FORMAT_SHORT);
+                rise = pad2(g1.hour) + ":" + pad2(g1.min);
+            } else {
+                rise = sunTime(lat, lon, true);
+            }
+            var s2 = Weather.getSunset(pos, Time.now());
+            if (s2 != null) {
+                var g2 = Gregorian.info(s2, Time.FORMAT_SHORT);
+                set = pad2(g2.hour) + ":" + pad2(g2.min);
+            } else {
+                set = sunTime(lat, lon, false);
+            }
+        }
+
+        return {
+            "time" => pad2(hh) + ":" + pad2(clock.min),
+            "date" => dowName(g.day_of_week) + " " + (g.day as Lang.Number).toString(),
+            "hr" => hrv, "steps" => steps, "dist" => dist, "zone" => zone,
+            "battery" => System.getSystemStats().battery, "stress" => stress,
+            "sunrise" => rise, "sunset" => set, "weather" => t10, "cond" => cond,
+            "unread" => hasMessage(),
+            "imperial" => (settings.distanceUnits == System.UNIT_STATUTE)
+        };
+    }
+
+    // The mail mark reads the phone's NOTIFICATION COUNT: the only channel a watch face has, and only
+    // when the phone publishes one. Query the type directly - walking getComplications() lists every type
+    // the SYSTEM supports, not what this face receives.
+    function hasMessage() as Lang.Boolean {
+        try {
+            var id = new Complications.Id(Complications.COMPLICATION_TYPE_NOTIFICATION_COUNT);
+            var c = Complications.getComplication(id);
+            if (c == null) { return false; }
+            var v = c.value;
+            if (v instanceof Lang.Number) { return (v as Lang.Number) > 0; }
+            if (v instanceof Lang.String) {
+                var n = (v as Lang.String).toNumber();
+                if (n != null && (n as Lang.Number) > 0) { return true; }
+            }
+        } catch (e) {
+            return false;
+        }
+        return false;
+    }
+
+    function dayOfYear(y as Lang.Number, m as Lang.Number, d as Lang.Number) as Lang.Number {
+        var days = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+        var leap = 0;
+        if ((y % 4 == 0 && y % 100 != 0) || y % 400 == 0) { leap = 1; }
+        var n = d;
+        var i = 1;
+        while (i < m) {
+            n += days[i];
+            if (i == 2) { n += leap; }
+            i += 1;
+        }
+        return n;
+    }
+
+    // NOAA sunrise/sunset, used when the weather service has no sun times cached. Minutes are computed in
+    // UTC and shifted by the watch's own offset, so no location API is needed beyond the position itself.
+    function sunTime(lat as Lang.Float, lon as Lang.Float, rising as Lang.Boolean) as Lang.String {
+        var g0 = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
+        var doy = dayOfYear(g0.year, g0.month, g0.day);
+        var pi = 3.14159265;
+        var rad = pi / 180.0;
+        var gg = (2.0 * pi / 365.0) * (doy - 1);
+        var eq = 229.18 * (0.000075 + 0.001868 * Math.cos(gg) - 0.032077 * Math.sin(gg)
+                 - 0.014615 * Math.cos(2 * gg) - 0.040849 * Math.sin(2 * gg));
+        var decl = 0.006918 - 0.399912 * Math.cos(gg) + 0.070257 * Math.sin(gg)
+                 - 0.006758 * Math.cos(2 * gg) + 0.000907 * Math.sin(2 * gg)
+                 - 0.002697 * Math.cos(3 * gg) + 0.00148 * Math.sin(3 * gg);
+        var latr = lat * rad;
+        var cosha = Math.cos(90.833 * rad) / (Math.cos(latr) * Math.cos(decl))
+                  - Math.tan(latr) * Math.tan(decl);
+        if (cosha > 1.0 || cosha < -1.0) { return ""; }
+        var ha = Math.acos(cosha) / rad;
+        var m = 720.0 - 4.0 * (lon + (rising ? ha : -ha)) - eq;
+        var tz = System.getClockTime().timeZoneOffset;
+        var mins = (m + tz / 60.0).toNumber();
+        while (mins < 0) { mins += 1440; }
+        mins = mins % 1440;
+        return pad2(mins / 60) + ":" + pad2(mins % 60);
+    }
+
+    function pad2(n as Lang.Number) as Lang.String {
+        if (n < 10) { return "0" + n.toString(); }
+        return n.toString();
+    }
+
+    function dowName(d as Lang.Number) as Lang.String {
+        var names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        var i = d - 1;
+        if (i < 0 || i > 6) { i = 0; }
+        return names[i];
+    }
+}
