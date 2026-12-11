@@ -102,6 +102,7 @@
       <bitmap id="XgfSmall31" filename="xgf_small_31.png"/>
     <bitmap id="XgfSmall32" filename="xgf_small_32.png"/>
       <bitmap id="XgfVal18" filename="xgf_val_18.png"/>
+    <bitmap id="TestProbe" filename="test_probe.png"/>
   </drawables>
 
     <!-- second extraction pass: gpt-5.6-sol-pro boxes; every crop keeps its template box, so it is
