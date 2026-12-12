@@ -185,3 +185,29 @@ fixed window and threshold turned that into a failure.
 
 **Rule:** a gate row is a promise about one LABEL, so name the label in the row or locate the unit by its ink
 run; and when a gate and a direct measurement disagree, re-measure a band before "fixing" the layout.
+
+## 23. Loading the whole atlas is the memory cost, not the glyph count
+
+Adding 36 weekday glyphs took the small atlas to 73 bitmaps, and `initialize()` loaded every glyph of every
+atlas: **111.0 KB of a 123.9 KB watch-face budget, and the next allocation threw.** Loading a glyph on first
+draw and caching it measured **78.4 KB used with 46.5 KB free** on the same build - 33 KB better than the face
+had before the feature, at ~18 resident characters instead of 135.
+
+**Rule:** load a bitmap where it is first drawn; a face needs the characters on one screen, not the atlas.
+
+## 24. An out-of-memory throw names the next allocation, not the cause
+
+The stack was `heartRate() -> ActivityMonitor.getHeartRateHistory` inside a `try/catch` - a sensor call with
+nothing to do with the shortage, and the `try` swallowed nothing because the failure is an allocation, not a
+sensor refusal. Read the message: `Error: Out Of Memory Error`. Get it by running `monkeydo.bat` with
+`capture_output=True` and a timeout, or the simulator shows only the "!" icon and the cause stays a guess.
+
+**Rule:** do not debug the function the stack points at until the error TEXT says what failed.
+
+## 25. A capture at 25 s does not prove a build fits
+
+The over-budget build drew the face for 25-30 s and then died, so three captures of a working face were taken
+from a build that could not survive a minute. The status bar (111.0/123.9 kB) was right the whole time.
+
+**Rule:** before calling a memory-hungry build good, leave it up for at least one readings refresh (a minute),
+and read the simulator's own figures rather than inferring from a frame.
