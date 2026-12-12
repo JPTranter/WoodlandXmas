@@ -235,6 +235,21 @@ follows the Julian reckoning and can fall up to five weeks later.
 Those three are real captures with the calendar date set and no plate forced, so they prove the date mapping
 rather than the resource. A fourth fixture, Easter Tuesday (2026-04-07), correctly falls back to spring.
 
+**A December in summer gets a hot Christmas.** The season already carries the hemisphere, so
+`plateFor(event, season)` swaps two festive plates when the month lands in SUMMER: a eucalyptus-and-red-gum
+Christmas and a gold-ribbon New Year, both with no snow, holly or evergreen.
+
+<table>
+<tr>
+<td align="center"><img src="docs/images/10-event_xmas_south.png" width="240"><br><b>Christmas, southern</b><br>hot December</td>
+<td align="center"><img src="docs/images/10-event_newyear_south.png" width="240"><br><b>New Year, southern</b><br>gold, dry, warm</td>
+</tr>
+</table>
+
+Those two are fixture captures (`EVENT` and `SEASON` forced) because the simulator reports no position, so the
+hemisphere branch cannot be reached there; the derivation itself is `XSeason.isSouthern()` on
+`Position.getInfo()` latitude, the same call the seasonal plates use.
+
 ## Install
 
 1. Connect the watch by USB — it mounts as a drive with a `GARMIN\APPS` folder.

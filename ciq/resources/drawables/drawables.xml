@@ -100,6 +100,8 @@
     <bitmap id="XmasPlateChristmas" filename="xmas_plate_christmas.png"/>
     <bitmap id="XmasPlateNewYear" filename="xmas_plate_newyear.png"/>
     <bitmap id="XmasPlateEaster" filename="xmas_plate_easter.png"/>
+    <bitmap id="XmasPlateChristmasSouth" filename="xmas_plate_christmas_south.png"/>
+    <bitmap id="XmasPlateNewYearSouth" filename="xmas_plate_newyear_south.png"/>
     <bitmap id="XmasAccents" filename="xmas_accents.png"/>
       <bitmap id="XgfVal14" filename="xgf_val_14.png"/>
       <bitmap id="XgfVal15" filename="xgf_val_15.png"/>

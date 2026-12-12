@@ -7,7 +7,7 @@
       name="@Strings.AppName"
       type="watchface"
       minApiLevel="5.0.0"
-      version="0.5.0">
+      version="0.6.0">
     <iq:products>
       <iq:product id="venusq2"/>
       <iq:product id="venusq2m"/>

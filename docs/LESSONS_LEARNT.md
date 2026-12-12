@@ -253,3 +253,13 @@ ribbon and bare frosted sprigs" produced a plate that reads as New Year at a gla
 
 **Rule:** for each variant, say what the reference has that this one must not, and name the material it is
 replaced with.
+
+## 30. A list of "no"s is weaker than a substitution
+
+The southern New Year plate came back with holly and pine cones **twice**. The first prompt listed the
+exclusions ("NO holly, NO pine, NO evergreen garland") and the model kept them; the second attempt said
+"EVERY green garland is REMOVED ... the sprays are replaced by thin gold ribbon, bare dry grass stems and the
+carved wood itself" and the render came back gold, dry and green-free first time.
+
+**Rule:** for an image variant, state the REMOVAL as a substitution - what goes, and what takes its place.
+A negative list leaves the model a hole to fill with what the reference already shows.

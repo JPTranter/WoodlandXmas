@@ -60,10 +60,20 @@ class XmasView extends WatchUi.WatchFace {
         mBatt = {};
     }
 
-    //! The plate resource for a dated event and a season. A dated plate always beats the season.
+    //! The plate resource for a dated event and a season. A dated plate always beats the season, and a
+    //! December that falls in SUMMER is the southern hemisphere - so the festive plates have a hot variant
+    //! instead of snow. The season already encodes the hemisphere, so no extra plumbing is needed.
     function plateFor(event as Lang.Number, season as Lang.Number) {
-        if (event == XEvent.CHRISTMAS) { return Rez.Drawables.XmasPlateChristmas; }
-        if (event == XEvent.NEWYEAR) { return Rez.Drawables.XmasPlateNewYear; }
+        if (event == XEvent.CHRISTMAS) {
+            return (season == XSeason.SUMMER)
+                ? Rez.Drawables.XmasPlateChristmasSouth
+                : Rez.Drawables.XmasPlateChristmas;
+        }
+        if (event == XEvent.NEWYEAR) {
+            return (season == XSeason.SUMMER)
+                ? Rez.Drawables.XmasPlateNewYearSouth
+                : Rez.Drawables.XmasPlateNewYear;
+        }
         if (event == XEvent.EASTER) { return Rez.Drawables.XmasPlateEaster; }
         if (season == XSeason.SPRING) { return Rez.Drawables.XmasPlateSpring; }
         if (season == XSeason.AUTUMN) { return Rez.Drawables.XmasPlateAutumn; }

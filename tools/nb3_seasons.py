@@ -76,6 +76,19 @@ Restrained - sparks, not fireworks.""",
     "easter": """Easter. Fresh spring light: pale-green moss, unfurling fern and blossom sprigs where the pine
 was, and three small painted eggs (one cream, one soft pink, one pale blue) tucked into the recessed fields.
 Warm morning light; the wood grain stays visible and the field shapes stay clear.""",
+    # Southern-hemisphere Christmas and New Year fall in high summer. No snow, no holly, no pine: the same
+    # carving dressed for a hot, bright December.
+    "christmas_south": """Christmas in high summer. Warm bleached wood and strong midday light. The evergreen
+garland becomes eucalyptus and fern sprigs with a scatter of red flowering-gum blossoms and two small white
+blossoms, sun-warmed and slightly dusty. NO snow, NO frost, NO holly, NO pine cones, NO red ribbon bows and NO
+candlelight - this must read as a hot December, not a cold one. The carved field shapes stay exactly as they
+are and stay clear.""",
+    "newyear_south": """New Year's Eve in high summer. Warm amber and late-golden evening light on the carving,
+a scatter of small gold star sparks and two fine gold ribbons in the recesses, and one small white blossom
+tucked into a corner. EVERY green garland is REMOVED: no holly, no pine, no pine cones, no evergreen branches,
+no green foliage of any kind - the sprays are replaced by thin gold ribbon, bare dry grass stems and the carved
+wood itself. NO frost, NO snow, NO midnight-blue shadow. The plate must read warm, dry and gold, never green.
+The carved field shapes stay exactly as they are and stay clear.""",
 }
 
 
