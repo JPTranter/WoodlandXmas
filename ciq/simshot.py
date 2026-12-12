@@ -118,6 +118,85 @@ def windows(title_sub):
     return found
 
 
+CREATE_NO_WINDOW = 0x08000000      # no console is created for the child at all
+DETACHED_PROCESS = 0x00000008
+SWP_NOSIZE, SWP_NOMOVE, SWP_NOACTIVATE, HWND_BOTTOM = 0x0001, 0x0002, 0x0010, 1
+
+
+def title_of(h):
+    n = u32.GetWindowTextLengthW(h)
+    if not n:
+        return ""
+    b = ctypes.create_unicode_buffer(n + 1)
+    u32.GetWindowTextW(h, b, n + 1)
+    return b.value
+
+
+def foreground():
+    return u32.GetForegroundWindow()
+
+
+def deactivate(h):
+    """Send a window to the bottom of the z-order WITHOUT activating it.
+
+    A freshly created window takes the foreground, which yanks the user out of whatever they were typing
+    into. SetWindowPos with HWND_BOTTOM and SWP_NOACTIVATE moves it behind everything and leaves the
+    foreground where it was; SW_SHOWNOACTIVATE (4) shows it without activating.
+    """
+    u32.SetWindowPos(h, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE)
+    u32.ShowWindow(h, 4)
+
+
+def quiet_launch(args, cwd=None):
+    """Start a console program with no console window and no inherited pipes.
+
+    Two separate problems: DETACHED_PROCESS stops a child from inheriting the pipe that made `communicate()`
+    hang, and CREATE_NO_WINDOW stops cmd.exe flashing a console over the user's windows. A `.bat` starts
+    cmd.exe, so without the second flag a push puts a black window on screen even when the simulator is
+    already up.
+    """
+    return subprocess.Popen(
+        args, cwd=cwd,
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        creationflags=CREATE_NO_WINDOW | DETACHED_PROCESS,
+    )
+
+
+def ensure_running(device="venusq2m", timeout=60.0):
+    """The simulator window handle, starting the simulator ONLY when none is up.
+
+    Starting it through monkeydo, or when it has already exited, creates a window that takes the
+    foreground. One long-lived simulator, started directly and then deactivated, means a push never
+    pops anything up.
+    """
+    wins = windows(WINDOW_TITLE)
+    if wins:
+        return wins[0][0]
+    fg = foreground()
+    quiet_launch([os.path.join(SDK, "bin", "simulator.exe"), "--device", device])
+    for _ in range(int(timeout)):
+        wins = windows(WINDOW_TITLE)
+        if wins:
+            h = wins[0][0]
+            deactivate(h)
+            keep_focus(fg)
+            return h
+        time.sleep(1)
+    raise SystemExit("simulator window never appeared")
+
+
+def keep_focus(prev_hwnd):
+    """Try to hand the foreground back to whatever had it. Reports what actually happened."""
+    now = u32.GetForegroundWindow()
+    if not prev_hwnd or now == prev_hwnd:
+        return "focus unchanged (%s)" % (title_of(now) or "?")
+    u32.SetForegroundWindow(prev_hwnd)
+    after = u32.GetForegroundWindow()
+    if after == prev_hwnd:
+        return "focus restored to %s" % title_of(prev_hwnd)
+    return "focus moved to %s (restore refused)" % (title_of(after) or "?")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--device", default="venusq2m")

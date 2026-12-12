@@ -60,17 +60,19 @@ def main():
         subprocess.run(
             [sys.executable, os.path.join(HERE, "make.py"), "build"], check=True, cwd=ROOT
         )
-        # Detached, with no inherited pipe: simulator.exe holds the handle open otherwise and the parent
-        # blocks. See the same note in tools/make.py.
-        subprocess.Popen(
+        # One long-lived simulator, and a push that creates no console: the simulator window is only
+        # started when none is up, and the foreground is handed back afterwards. Starting it through
+        # monkeydo every run is what put a terminal over the user's windows.
+        win = simshot.ensure_running("venusq2m")
+        fg = simshot.foreground()
+        simshot.quiet_launch(
             [os.path.join(sdk, "bin", "monkeydo.bat"), args.prg, "venusq2m"],
             cwd=os.path.join(ROOT, "ciq"),
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            creationflags=getattr(subprocess, "DETACHED_PROCESS", 0),
         )
         print("monkeydo launched; settling %.0f s" % args.settle)
         time.sleep(args.settle)
+        simshot.deactivate(win)
+        print(simshot.keep_focus(fg))
 
     wins = simshot.windows(simshot.WINDOW_TITLE)
     if not wins:
