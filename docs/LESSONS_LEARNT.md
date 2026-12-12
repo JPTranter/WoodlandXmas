@@ -263,3 +263,23 @@ carved wood itself" and the render came back gold, dry and green-free first time
 
 **Rule:** for an image variant, state the REMOVAL as a substitution - what goes, and what takes its place.
 A negative list leaves the model a hole to fill with what the reference already shows.
+
+## 31. A watch face receives a HELD touch, not a tap
+
+`WatchFaceDelegate` exposes `onTap` and `onPress` and nothing else - there is no `onHold` for a face. Measured
+with synthetic presses on the simulator, the device is the other half of the story: 0.08 s and 0.5 s presses
+changed nothing, 1.0 s and 1.4 s presses advanced the plate. The system swallows a brief touch and delivers a
+knuckle-length one as a click to `onTap`, so "touch and hold for a second" is exactly the gesture that works -
+and a design that relies on a light tap does nothing at all.
+
+**Rule:** measure the input path before designing the gesture; the callback set and the delivered events are
+two different facts.
+
+## 32. A saved choice needs a day stamp and a re-check, not just a flag
+
+The plate pin is two `Application.Storage` values - the index and the day number (`Time.now().value() / 86400`)
+- and the expiry is re-evaluated on every minute tick, so a face that is never taken off the wrist reverts after
+seven days instead of only at its next launch. Verified three ways: the plate survives a restart, a pinned
+plate reverts when the fixture fakes a seven-day-old stamp, and cycling through AUTO clears it early.
+
+**Rule:** persist the moment a choice was made, not a boolean, and re-check the rule while the app is running.

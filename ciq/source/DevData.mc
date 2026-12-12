@@ -32,6 +32,8 @@ module DevData {
     const UNREAD = true;
     // Which plate a fixture wears: -1 derives it from the date (see XSeason), 0..3 forces spring..winter.
     const SEASON = -1;
+    // Fixture: pretend a pin was set this many days ago, to reach the seven-day expiry (-1 = real age).
+    const PIN_AGE = -1;
     // The dated plate to force: -1 derives it from the date (see XEvent), 0 Christmas, 1 New Year, 2 Easter.
     const EVENT = -1;
     // Draws the runtime memory figures over the plate, for measuring what the atlas costs. Development only.

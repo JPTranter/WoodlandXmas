@@ -9,6 +9,6 @@ class LcdApp extends Application.AppBase {
 
     function getInitialView() {
         var v = new XmasView();   // the Christmas skin; LcdView is the atompunk scaffold
-        return [v];
+        return [v, new XmasDelegate(v)];
     }
 }

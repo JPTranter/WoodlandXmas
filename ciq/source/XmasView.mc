@@ -30,6 +30,8 @@ class XmasView extends WatchUi.WatchFace {
     hidden var mEnvelope;
     hidden var mArcBase;
     hidden var _v as Lang.Dictionary or Null;
+    hidden var _pin = -1;      // the plate the wearer pinned, -1 = none
+    hidden var _auto = 0;      // the plate the DATE asks for
     hidden var _lastMin = -1;
     hidden var mCapLit;
     hidden var mCapOff;
@@ -42,7 +44,9 @@ class XmasView extends WatchUi.WatchFace {
         var y = DevData.PREVIEW ? DevData.YEAR : now.year;
         var mo = DevData.PREVIEW ? DevData.MONTH : now.month;
         var da = DevData.PREVIEW ? DevData.DAY : now.day;
-        mPlate = WatchUi.loadResource(plateFor(XEvent.current(y, mo, da), XSeason.current(mo)));
+        _pin = XOverride.pinned();
+        _auto = autoPlate(XEvent.current(y, mo, da), XSeason.current(mo));
+        mPlate = WatchUi.loadResource(plateFor(_pin >= 0 ? _pin : _auto));
         mEnvelope = WatchUi.loadResource(Rez.Drawables.XmasEnvelope);
         mCapLit = new [5]; mCapOff = new [5];
         mArcBase = WatchUi.loadResource(XAccents.ARC_BASE);
@@ -60,25 +64,44 @@ class XmasView extends WatchUi.WatchFace {
         mBatt = {};
     }
 
-    //! The plate resource for a dated event and a season. A dated plate always beats the season, and a
-    //! December that falls in SUMMER is the southern hemisphere - so the festive plates have a hot variant
-    //! instead of snow. The season already encodes the hemisphere, so no extra plumbing is needed.
-    function plateFor(event as Lang.Number, season as Lang.Number) {
-        if (event == XEvent.CHRISTMAS) {
-            return (season == XSeason.SUMMER)
-                ? Rez.Drawables.XmasPlateChristmasSouth
-                : Rez.Drawables.XmasPlateChristmas;
-        }
-        if (event == XEvent.NEWYEAR) {
-            return (season == XSeason.SUMMER)
-                ? Rez.Drawables.XmasPlateNewYearSouth
-                : Rez.Drawables.XmasPlateNewYear;
-        }
-        if (event == XEvent.EASTER) { return Rez.Drawables.XmasPlateEaster; }
-        if (season == XSeason.SPRING) { return Rez.Drawables.XmasPlateSpring; }
-        if (season == XSeason.AUTUMN) { return Rez.Drawables.XmasPlateAutumn; }
-        if (season == XSeason.WINTER) { return Rez.Drawables.XmasPlateWinter; }
+    //! Plate indices in cycle order. The number is what a pin stores, so the order is stable on purpose:
+    //! appending is safe, reordering is not.
+    hidden const P_COUNT = 9;
+
+    function plateFor(index as Lang.Number) {
+        if (index == 1) { return Rez.Drawables.XmasPlateSpring; }
+        if (index == 2) { return Rez.Drawables.XmasPlateAutumn; }
+        if (index == 3) { return Rez.Drawables.XmasPlateWinter; }
+        if (index == 4) { return Rez.Drawables.XmasPlateChristmas; }
+        if (index == 5) { return Rez.Drawables.XmasPlateNewYear; }
+        if (index == 6) { return Rez.Drawables.XmasPlateEaster; }
+        if (index == 7) { return Rez.Drawables.XmasPlateChristmasSouth; }
+        if (index == 8) { return Rez.Drawables.XmasPlateNewYearSouth; }
         return Rez.Drawables.XmasPlate;
+    }
+
+    //! The index the DATE chooses. A dated plate beats the season; a December in summer is the south.
+    function autoPlate(event as Lang.Number, season as Lang.Number) as Lang.Number {
+        if (event == XEvent.CHRISTMAS) { return (season == XSeason.SUMMER) ? 7 : 4; }
+        if (event == XEvent.NEWYEAR) { return (season == XSeason.SUMMER) ? 8 : 5; }
+        if (event == XEvent.EASTER) { return 6; }
+        if (season == XSeason.SPRING) { return 1; }
+        if (season == XSeason.AUTUMN) { return 2; }
+        if (season == XSeason.WINTER) { return 3; }
+        return 0;
+    }
+
+    //! Touch the face: pin the next plate for seven days. Called by the input delegate.
+    function cycle() as Void {
+        _pin = XOverride.next(_pin >= 0 ? _pin : _auto, P_COUNT);
+        XOverride.pin(_pin);
+        mPlate = WatchUi.loadResource(plateFor(_pin >= 0 ? _pin : _auto));
+        WatchUi.requestUpdate();
+    }
+
+    //! Which plate is worn right now, for the probe and for a test that has no eyes.
+    function plateIndex() as Lang.Number {
+        return _pin >= 0 ? _pin : _auto;
     }
 
     //! One atlas glyph, loaded once. `cache` is the empty dictionary for that atlas, `table` its
@@ -226,6 +249,13 @@ class XmasView extends WatchUi.WatchFace {
     function values() as Lang.Dictionary {
         var m = System.getClockTime().min;
         if (_v == null || m != _lastMin) {
+            // A pin expires on its own after seven days. Re-reading it on the minute tick means a face that
+            // is never taken off the wrist still goes back to the date's plate on day eight.
+            var p = XOverride.pinned();
+            if (p != _pin) {
+                _pin = p;
+                mPlate = WatchUi.loadResource(plateFor(_pin >= 0 ? _pin : _auto));
+            }
             _v = XData.read();
             _lastMin = m;
         }

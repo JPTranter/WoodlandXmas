@@ -256,6 +256,22 @@ hemisphere branch cannot be reached there; the derivation itself is `XSeason.isS
 2. Copy `WoodlandXmas.prg` from a release into `GARMIN\APPS`.
 3. Pick **WoodlandXmas** from the watch's app list, or set it as the watch face.
 
+### Touching the face: pin a plate for a week
+
+Press and hold the screen for **about a second** and the face advances to the next plate, and keeps it for
+**seven days**; after that the date takes over again on its own. The side button does the same.
+
+What the device actually does was measured, not assumed (synthetic presses on the simulator): a 0.08 s tap and
+a 0.5 s press changed nothing, while 1.0 s and 1.4 s presses advanced the plate — the system swallows a brief
+touch and delivers a knuckle-length one as a click to the face's `onTap`. A `WatchFaceDelegate` has no
+`onHold`; `onTap` and `onPress` are the only two hooks it exposes.
+
+The cycle runs summer → spring → autumn → winter → Christmas → New Year → Easter → southern Christmas →
+southern New Year → **auto** → summer. Passing through auto cancels a pin early, and the pin is stored with
+`Application.Storage` (`pinPlate`, `pinDay`), so it survives a restart — verified by pushing the app again and
+capturing the same plate. Expiry is re-checked on every minute tick, so a face that is never taken off the
+wrist still reverts on day eight, not only at its next launch.
+
 `WoodlandXmas.iq` is the store-style bundle of the same build. Released images contain no signing key and no
 fixture values: `DevData.PREVIEW` must be `false`, and CI refuses to tag one that is not.
 
