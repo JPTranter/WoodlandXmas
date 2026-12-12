@@ -279,12 +279,11 @@ key cannot be un-leaked by a later commit, only rotated; this repository's histo
 
 ```
 python tools/make.py build            # simulator build -> ciq/out/WoodlandXmas.prg
-python tools/make.py sim              # build, push to the simulator, capture 1:1
-python tools/capture_face.py --push   # capture only (finds the panel by wood density)
+python tools/capture_face.py --push   # build, push to the simulator, capture 1:1
 python tools/sweep_values.py          # min / mid / max of every reading, one sheet
 python gen/row_bottoms.py --capture out/face.png   # baseline gate: 12 runs against the design
 python tools/make.py build --release  # release/WoodlandXmas.prg + .iq (refuses while PREVIEW is true)
-python tools/release.py --version v0.1.0
+python tools/release.py --version v1.0.0
 ```
 
 The glyph generator also needs the design's type face (Urbanist) at the path in `gen/make_xmas_glyphs.py`.
