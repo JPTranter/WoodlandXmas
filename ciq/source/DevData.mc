@@ -11,7 +11,10 @@ module DevData {
 
     const TIME = "12:34";
     const MERIDIEM = "";      // "am" / "pm" in a 12-hour profile; empty for 24-hour
-    const DATE = "Wed 15";
+    const DATE = "Wed 15";    // the donor view (LcdView) still reads this; XmasView uses LANG/DOW/DAY
+    const LANG = "eng";       // which weekday table the fixture date uses (see ciq/source/XDays.mc)
+    const DOW = 4;            // 1 = Sunday
+    const DAY = 15;
     const HR = 120;
     const STEPS = 12345;
     const DIST = 1234000;    // centimetres: 9990000 -> 99.9 km (ActivityMonitor distance is in cm)
@@ -25,4 +28,6 @@ module DevData {
     const FAHRENHEIT = false; // true labels the value °F (the value is already converted)
     const IMPERIAL = false;   // true converts the distance to miles and labels it "mi"
     const UNREAD = true;
+    // Draws the runtime memory figures over the plate, for measuring what the atlas costs. Development only.
+    const MEMPROBE = false;
 }

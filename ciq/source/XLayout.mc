@@ -21,6 +21,9 @@ module XLayout {
     // pinning its left edge instead would slide the face's most important row left of the plate's centre
     const CLOCK_CX = 159;
     const DATE_X  = 113;
+    // the date's CENTRE, from the design's own box (x 110..205): a translated weekday is shorter than "Wed"
+    // and a left-pinned row would hang off the plate's axis
+    const DATE_CX = 157;
     const HR_X    = 45;
     const STEPS_X = 46;
     const DIST_X  = 195;

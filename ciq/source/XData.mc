@@ -24,7 +24,7 @@ module XData {
         if (DevData.PREVIEW) {
             return {
                 "time" => DevData.TIME, "meridiem" => DevData.MERIDIEM,
-                "date" => DevData.DATE, "hr" => DevData.HR,
+                "date" => XDays.dateText(DevData.LANG, DevData.DOW, DevData.DAY), "hr" => DevData.HR,
                 "steps" => DevData.STEPS, "dist" => DevData.DIST, "zone" => DevData.ZONE,
                 "battery" => DevData.BATTERY, "bodyBattery" => DevData.BATTERY,
                 "stress" => DevData.STRESS,
@@ -36,6 +36,7 @@ module XData {
         }
         var clock = System.getClockTime();
         var settings = System.getDeviceSettings();
+        var langCode = XDays.codeFor(settings.systemLanguage);
         var g = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
 
         var hrv = heartRate();
@@ -120,7 +121,7 @@ module XData {
         return {
             "time" => hhmm(clock.hour, clock.min, settings.is24Hour),
             "meridiem" => settings.is24Hour ? "" : ((clock.hour < 12) ? "am" : "pm"),
-            "date" => dowName(g.day_of_week) + " " + (g.day as Lang.Number).toString(),
+            "date" => XDays.dateText(langCode, g.day_of_week, g.day as Lang.Number),
             "hr" => hrv, "steps" => steps, "dist" => dist, "zone" => zone,
             "battery" => batteryPct(), "bodyBattery" => bodyBattery(), "stress" => stress,
             "sunrise" => rise, "sunset" => set, "weather" => t10, "hasWeather" => hasWeather,
@@ -313,12 +314,5 @@ module XData {
     function pad2(n as Lang.Number) as Lang.String {
         if (n < 10) { return "0" + n.toString(); }
         return n.toString();
-    }
-
-    function dowName(d as Lang.Number) as Lang.String {
-        var names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-        var i = d - 1;
-        if (i < 0 || i > 6) { i = 0; }
-        return names[i];
     }
 }

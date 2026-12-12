@@ -150,6 +150,42 @@
       <bitmap id="XgfUnit7" filename="xgf_unit_7.png"/>
     <bitmap id="XgfUnit8" filename="xgf_unit_8.png"/>
     <bitmap id="XgfUnit9" filename="xgf_unit_9.png"/>
+      <bitmap id="XgfSmall37" filename="xgf_small_37.png"/>
+    <bitmap id="XgfSmall38" filename="xgf_small_38.png"/>
+    <bitmap id="XgfSmall39" filename="xgf_small_39.png"/>
+    <bitmap id="XgfSmall40" filename="xgf_small_40.png"/>
+    <bitmap id="XgfSmall41" filename="xgf_small_41.png"/>
+    <bitmap id="XgfSmall42" filename="xgf_small_42.png"/>
+    <bitmap id="XgfSmall43" filename="xgf_small_43.png"/>
+    <bitmap id="XgfSmall44" filename="xgf_small_44.png"/>
+    <bitmap id="XgfSmall45" filename="xgf_small_45.png"/>
+    <bitmap id="XgfSmall46" filename="xgf_small_46.png"/>
+    <bitmap id="XgfSmall47" filename="xgf_small_47.png"/>
+    <bitmap id="XgfSmall48" filename="xgf_small_48.png"/>
+    <bitmap id="XgfSmall49" filename="xgf_small_49.png"/>
+    <bitmap id="XgfSmall50" filename="xgf_small_50.png"/>
+    <bitmap id="XgfSmall51" filename="xgf_small_51.png"/>
+    <bitmap id="XgfSmall52" filename="xgf_small_52.png"/>
+    <bitmap id="XgfSmall53" filename="xgf_small_53.png"/>
+    <bitmap id="XgfSmall54" filename="xgf_small_54.png"/>
+    <bitmap id="XgfSmall55" filename="xgf_small_55.png"/>
+    <bitmap id="XgfSmall56" filename="xgf_small_56.png"/>
+    <bitmap id="XgfSmall57" filename="xgf_small_57.png"/>
+    <bitmap id="XgfSmall58" filename="xgf_small_58.png"/>
+    <bitmap id="XgfSmall59" filename="xgf_small_59.png"/>
+    <bitmap id="XgfSmall60" filename="xgf_small_60.png"/>
+    <bitmap id="XgfSmall61" filename="xgf_small_61.png"/>
+    <bitmap id="XgfSmall62" filename="xgf_small_62.png"/>
+    <bitmap id="XgfSmall63" filename="xgf_small_63.png"/>
+    <bitmap id="XgfSmall64" filename="xgf_small_64.png"/>
+    <bitmap id="XgfSmall65" filename="xgf_small_65.png"/>
+    <bitmap id="XgfSmall66" filename="xgf_small_66.png"/>
+    <bitmap id="XgfSmall67" filename="xgf_small_67.png"/>
+    <bitmap id="XgfSmall68" filename="xgf_small_68.png"/>
+    <bitmap id="XgfSmall69" filename="xgf_small_69.png"/>
+    <bitmap id="XgfSmall70" filename="xgf_small_70.png"/>
+    <bitmap id="XgfSmall71" filename="xgf_small_71.png"/>
+    <bitmap id="XgfSmall72" filename="xgf_small_72.png"/>
   </drawables>
 
     <!-- second extraction pass: gpt-5.6-sol-pro boxes; every crop keeps its template box, so it is

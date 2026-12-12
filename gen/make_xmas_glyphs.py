@@ -38,7 +38,13 @@ SIZES = {
     "small": (
         21,
         "SemiBold",
-        "0123456789:.,%°C- " + "".join(dict.fromkeys("SunMonTueWedThuFriSat")) + "kmbp",
+        # the weekday abbreviations of every Latin-script language the Venu Sq 2 lists, appended in one
+        # block so no existing character moves: eng deu dut dan nob swe fin fre spa ita por ces pol hun
+        # hrv slo slv est lav lit ron tur ind zsm vie
+        "0123456789:.,%°C- "
+        + "".join(dict.fromkeys("SunMonTueWedThuFriSat"))
+        + "kmbp"
+        + "ADEHIJKLNOPRVcfgjlqsvwxzÇáâåéöøúčśŠš",
     ),
 }
 

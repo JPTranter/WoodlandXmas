@@ -42,22 +42,30 @@ class XmasView extends WatchUi.WatchFace {
             mCapLit[j] = WatchUi.loadResource(XAccents.CAP_LIT[j]);
             mCapOff[j] = WatchUi.loadResource(XAccents.CAP_OFF[j]);
         }
-        mTime = loadTable(XGlyphs.TIME_GLYPH);
-        mVal = loadTable(XGlyphs.VAL_GLYPH);
-        mSmall = loadTable(XGlyphs.SMALL_GLYPH);
-        mUnit = loadTable(XGlyphs.UNIT_GLYPH);
-        mBatt = loadTable(XGlyphs.BATT_GLYPH);
+        // Glyphs are loaded ON FIRST USE, not all at initialize(). Measured: the small atlas alone is 73
+        // bitmaps at ~521 B each, and a face needs ~18 of them for one language; loading the whole atlas
+        // pushed the app over its heap and it died with "Out Of Memory Error" in an unrelated sensor call.
+        mTime = {};
+        mVal = {};
+        mSmall = {};
+        mUnit = {};
+        mBatt = {};
     }
 
-    // the generated tables hold ResourceIds; drawBitmap wants a loaded bitmap
-    function loadTable(table) {
-        var out = {};
-        var keys = table.keys();
-        for (var i = 0; i < keys.size(); i++) {
-            var k = keys[i];
-            out[k] = WatchUi.loadResource(table[k]);
+    //! One atlas glyph, loaded once. `cache` is the empty dictionary for that atlas, `table` its
+    //! char -> ResourceId map from XGlyphs.
+    function glyph(cache, table, c as Lang.Number) {
+        var g = cache[c];
+        if (g != null) {
+            return g;
         }
-        return out;
+        var rid = table[c];
+        if (rid == null) {
+            return null;
+        }
+        g = WatchUi.loadResource(rid);
+        cache[c] = g;
+        return g;
     }
 
     function onLayout(dc) {
@@ -134,40 +142,54 @@ class XmasView extends WatchUi.WatchFace {
         var mer = v["meridiem"] as Lang.String;
         var tw = textWidth(XGlyphs.TIME_METRIC, ts);
         if (mer.length() > 0) { tw += MER_GAP + textWidth(XGlyphs.SMALL_METRIC, mer); }
-        var tEnd = run(dc, mTime, XGlyphs.TIME_METRIC, XLayout.CLOCK_CX - tw / 2,
+        var tEnd = run(dc, mTime, XGlyphs.TIME_GLYPH, XGlyphs.TIME_METRIC, XLayout.CLOCK_CX - tw / 2,
                        XLayout.CLOCK_BOTTOM - TIME_INK, ts);
         if (mer.length() > 0) {
             // the am/pm mark is set in the SMALL atlas, not the unit atlas: a 13 px mark is the size the
             // user has already said is unreadable at arm's length, and this one decides whether "3:05" is
             // morning or evening
-            run(dc, mSmall, XGlyphs.SMALL_METRIC, tEnd + MER_GAP, XLayout.CLOCK_BOTTOM - SMALL_INK, mer);
+            run(dc, mSmall, XGlyphs.SMALL_GLYPH, XGlyphs.SMALL_METRIC, tEnd + MER_GAP, XLayout.CLOCK_BOTTOM - SMALL_INK, mer);
         }
-        run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.DATE_X, XLayout.DATE_BOTTOM - SMALL_INK, v["date"] as Lang.String);
+        var dateText = v["date"] as Lang.String;
+        run(dc, mSmall, XGlyphs.SMALL_GLYPH, XGlyphs.SMALL_METRIC,
+            XLayout.DATE_CX - textWidth(XGlyphs.SMALL_METRIC, dateText) / 2,
+            XLayout.DATE_BOTTOM - SMALL_INK, dateText);
         // Every run is placed by its BASELINE: y = the row's measured ink bottom - that atlas's ink
         // height, so re-sizing an atlas moves the ink up and leaves the bottom where the design put it.
         // A unit shares its value's baseline, so bpm / km / degrees never float off their digits.
         var hrY = XLayout.HR_BOTTOM - VAL_INK;
-        var hrEnd = run(dc, mVal, XGlyphs.VAL_METRIC, XLayout.HR_X, hrY, (v["hr"] as Lang.Number).toString());
-        run(dc, mUnit, XGlyphs.UNIT_METRIC, hrEnd + 3, XLayout.HR_BOTTOM - UNIT_INK + XLayout.BPM_DY, "bpm");
-        run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.STEPS_X, XLayout.STEPS_BOTTOM - SMALL_INK,
+        var hrEnd = run(dc, mVal, XGlyphs.VAL_GLYPH, XGlyphs.VAL_METRIC, XLayout.HR_X, hrY, (v["hr"] as Lang.Number).toString());
+        run(dc, mUnit, XGlyphs.UNIT_GLYPH, XGlyphs.UNIT_METRIC, hrEnd + 3, XLayout.HR_BOTTOM - UNIT_INK + XLayout.BPM_DY, "bpm");
+        run(dc, mSmall, XGlyphs.SMALL_GLYPH, XGlyphs.SMALL_METRIC, XLayout.STEPS_X, XLayout.STEPS_BOTTOM - SMALL_INK,
             grouped(v["steps"] as Lang.Number));
-        var kmEnd = run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.DIST_X,
+        var kmEnd = run(dc, mSmall, XGlyphs.SMALL_GLYPH, XGlyphs.SMALL_METRIC, XLayout.DIST_X,
                         XLayout.DIST_BOTTOM - SMALL_INK, distance(v["dist"] as Lang.Number, v["imperial"] as Lang.Boolean));
-        run(dc, mUnit, XGlyphs.UNIT_METRIC, kmEnd + 3, XLayout.DIST_BOTTOM - UNIT_INK + XLayout.KM_DY,
+        run(dc, mUnit, XGlyphs.UNIT_GLYPH, XGlyphs.UNIT_METRIC, kmEnd + 3, XLayout.DIST_BOTTOM - UNIT_INK + XLayout.KM_DY,
             (v["imperial"] as Lang.Boolean) ? "mi" : "km");
         // No weather is drawn as nothing: a confident "0.0 °C" for a watch that has no forecast is a
         // wrong reading, not a placeholder.
         if (v["hasWeather"] as Lang.Boolean) {
-            var degEnd = run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.TEMP_X,
+            var degEnd = run(dc, mSmall, XGlyphs.SMALL_GLYPH, XGlyphs.SMALL_METRIC, XLayout.TEMP_X,
                              XLayout.TEMP_BOTTOM - SMALL_INK, temperature(v["weather"] as Lang.Number));
-            run(dc, mUnit, XGlyphs.UNIT_METRIC, degEnd + 3, XLayout.TEMP_BOTTOM - UNIT_INK + XLayout.DEG_DY,
+            run(dc, mUnit, XGlyphs.UNIT_GLYPH, XGlyphs.UNIT_METRIC, degEnd + 3, XLayout.TEMP_BOTTOM - UNIT_INK + XLayout.DEG_DY,
                 (v["fahrenheit"] as Lang.Boolean) ? "°F" : "°C");
         }
-        run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.RISE_X, XLayout.RISE_BOTTOM - SMALL_INK,
+        run(dc, mSmall, XGlyphs.SMALL_GLYPH, XGlyphs.SMALL_METRIC, XLayout.RISE_X, XLayout.RISE_BOTTOM - SMALL_INK,
             v["sunrise"] as Lang.String);
-        run(dc, mSmall, XGlyphs.SMALL_METRIC, XLayout.SET_X, XLayout.SET_BOTTOM - SMALL_INK, v["sunset"] as Lang.String);
-        run(dc, mBatt, XGlyphs.BATT_METRIC, XLayout.BAT_X, XLayout.BAT_BOTTOM - BATT_INK,
+        run(dc, mSmall, XGlyphs.SMALL_GLYPH, XGlyphs.SMALL_METRIC, XLayout.SET_X, XLayout.SET_BOTTOM - SMALL_INK, v["sunset"] as Lang.String);
+        run(dc, mBatt, XGlyphs.BATT_GLYPH, XGlyphs.BATT_METRIC, XLayout.BAT_X, XLayout.BAT_BOTTOM - BATT_INK,
             batteryText(v["battery"]));
+
+        // Development probe: the figures the atlas costs, drawn where they can be photographed. No filled
+        // band: a black rectangle over the plate defeats the wood-density panel detector, and the capture
+        // then fails before anyone can read the numbers.
+        if (DevData.MEMPROBE) {
+            var st = System.getSystemStats();
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            run(dc, mSmall, XGlyphs.SMALL_GLYPH, XGlyphs.SMALL_METRIC, 12, 184, (st.usedMemory as Lang.Number).toString());
+            run(dc, mSmall, XGlyphs.SMALL_GLYPH, XGlyphs.SMALL_METRIC, 12, 208, (st.freeMemory as Lang.Number).toString());
+            run(dc, mSmall, XGlyphs.SMALL_GLYPH, XGlyphs.SMALL_METRIC, 12, 232, (st.totalMemory as Lang.Number).toString());
+        }
     }
 
     // The readings, refreshed when the minute changes: a watch face redraws every second, but only the
@@ -238,7 +260,7 @@ class XmasView extends WatchUi.WatchFace {
     }
 
     // one string, drawn glyph by glyph from the bitmap tables; returns the pen so a unit can hug its value
-    function run(dc, glyphs, metrics, x, y, text) {
+    function run(dc, cache, table, metrics, x, y, text) {
         var pen = x;
         for (var i = 0; i < text.length(); i++) {
             var c = text.substring(i, i + 1).toCharArray()[0].toNumber();   // the tables are keyed by number
@@ -247,7 +269,7 @@ class XmasView extends WatchUi.WatchFace {
                 pen += 6;
                 continue;
             }
-            var g = glyphs[c];
+            var g = glyph(cache, table, c);
             if (g != null) {
                 dc.drawBitmap(pen + m[0], y + m[1], g);
             }
