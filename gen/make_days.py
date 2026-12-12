@@ -54,10 +54,30 @@ LANGUAGES = {
 
 # the enum the device reports, as System.LANGUAGE_<code>; the face maps enum -> code with these
 ENUMS = {
-    "eng": "ENG", "deu": "DEU", "dut": "DUT", "dan": "DAN", "nob": "NOB", "swe": "SWE",
-    "fin": "FIN", "fre": "FRE", "spa": "SPA", "ita": "ITA", "por": "POR", "ces": "CES",
-    "pol": "POL", "hun": "HUN", "hrv": "HRV", "slo": "SLO", "slv": "SLV", "est": "EST",
-    "lav": "LAV", "lit": "LIT", "ron": "RON", "tur": "TUR", "ind": "IND", "zsm": "ZSM",
+    "eng": "ENG",
+    "deu": "DEU",
+    "dut": "DUT",
+    "dan": "DAN",
+    "nob": "NOB",
+    "swe": "SWE",
+    "fin": "FIN",
+    "fre": "FRE",
+    "spa": "SPA",
+    "ita": "ITA",
+    "por": "POR",
+    "ces": "CES",
+    "pol": "POL",
+    "hun": "HUN",
+    "hrv": "HRV",
+    "slo": "SLO",
+    "slv": "SLV",
+    "est": "EST",
+    "lav": "LAV",
+    "lit": "LIT",
+    "ron": "RON",
+    "tur": "TUR",
+    "ind": "IND",
+    "zsm": "ZSM",
     "vie": "VIE",
 }
 
@@ -158,11 +178,20 @@ module XDays {
         return (namesFor(code)[i] as Lang.String) + " " + day.toString();
     }
 }
-""" % (",\n".join(rows), "\n".join(enum_rows))
+""" % (
+        ",\n".join(rows),
+        "\n".join(enum_rows),
+    )
     if "--write" in sys.argv:
         open(MC, "w", encoding="utf-8", newline="\n").write(mc)
-        print("wrote %s: %d languages, %d distinct characters checked"
-              % (os.path.relpath(MC, ROOT), len(LANGUAGES), len(set("".join("".join(v) for v in LANGUAGES.values())))))
+        print(
+            "wrote %s: %d languages, %d distinct characters checked"
+            % (
+                os.path.relpath(MC, ROOT),
+                len(LANGUAGES),
+                len(set("".join("".join(v) for v in LANGUAGES.values()))),
+            )
+        )
     else:
         print("ok: %d languages, all characters present in the small atlas" % len(LANGUAGES))
     return 0

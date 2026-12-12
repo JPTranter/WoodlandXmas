@@ -28,8 +28,8 @@ from make_days import LANGUAGES  # noqa: E402
 
 DEVDATA = os.path.join(ROOT, "ciq", "source", "DevData.mc")
 OUT = os.path.join(ROOT, "out")
-ROW = (0, 52, 320, 88)          # the date row band in the 320x360 panel, for the crop only
-DESIGN = (110, 205)             # the design's own date ink box, measured on docs/layers/text_1x.png
+ROW = (0, 52, 320, 88)  # the date row band in the 320x360 panel, for the crop only
+DESIGN = (110, 205)  # the design's own date ink box, measured on docs/layers/text_1x.png
 GLYPHS = os.path.join(ROOT, "ciq", "source", "XGlyphs.mc")
 LAYOUT = os.path.join(ROOT, "ciq", "source", "XLayout.mc")
 
@@ -46,8 +46,7 @@ def small_metrics():
     s = open(GLYPHS, encoding="utf-8").read()
     body = re.search(r"const SMALL_METRIC = \{(.*?)\n    \};", s, re.S).group(1)
     return {
-        int(k): int(v.strip("[ ").split(",")[2])
-        for k, v in re.findall(r"(\d+) => \[(.*?)\]", body)
+        int(k): int(v.strip("[ ").split(",")[2]) for k, v in re.findall(r"(\d+) => \[(.*?)\]", body)
     }
 
 
@@ -68,7 +67,9 @@ def main():
     original = open(DEVDATA, encoding="utf-8").read()
     if "const PREVIEW = true;" not in original:
         if not a.only_sheet:
-            raise SystemExit("DevData.PREVIEW is not true - a language sweep must not touch a release fixture")
+            raise SystemExit(
+                "DevData.PREVIEW is not true - a language sweep must not touch a release fixture"
+            )
     codes = a.langs or list(LANGUAGES)
 
     if not a.only_sheet:
@@ -79,10 +80,19 @@ def main():
                 )
                 print("--- %s ---" % code, flush=True)
                 subprocess.run(
-                    [sys.executable, os.path.join(HERE, "capture_face.py"),
-                     "--out", os.path.join(OUT, "lang_%s%s.png" % (code, "" if a.dow == "4" else "_d" + a.dow)),
-                     "--push", "--settle", str(a.settle)],
-                    check=True, cwd=ROOT,
+                    [
+                        sys.executable,
+                        os.path.join(HERE, "capture_face.py"),
+                        "--out",
+                        os.path.join(
+                            OUT, "lang_%s%s.png" % (code, "" if a.dow == "4" else "_d" + a.dow)
+                        ),
+                        "--push",
+                        "--settle",
+                        str(a.settle),
+                    ],
+                    check=True,
+                    cwd=ROOT,
                 )
         finally:
             open(DEVDATA, "w", encoding="utf-8", newline="\n").write(original)
@@ -98,7 +108,8 @@ def main():
             continue
         im = Image.open(p).convert("RGB")
         im.crop(ROW).resize(((ROW[2] - ROW[0]) * 4, (ROW[3] - ROW[1]) * 4), Image.LANCZOS).save(
-            os.path.join(OUT, "lang_%s%s_row.png" % (code, "" if a.dow == "4" else "_d" + a.dow)))
+            os.path.join(OUT, "lang_%s%s_row.png" % (code, "" if a.dow == "4" else "_d" + a.dow))
+        )
         date = "%s 15" % LANGUAGES[code][int(a.dow) - 1]
         w = sum(M.get(ord(c), 6) for c in date)
         x0 = CX - w // 2
@@ -112,12 +123,19 @@ def main():
         print("%-5s %-12s %-8s %-12s %s" % f)
     if fit:
         widest = max(fit, key=lambda r: int(r[2].split()[0]))
-        print("widest: %s %r at %s (design box ends at %d)" % (widest[0], widest[1], widest[2], DESIGN[1]))
+        print(
+            "widest: %s %r at %s (design box ends at %d)"
+            % (widest[0], widest[1], widest[2], DESIGN[1])
+        )
 
     if rows:
         cw, ch = 320, 360
         cols = 4
-        sheet = Image.new("RGB", (cols * (cw + 8) + 8, ((len(rows) + cols - 1) // cols) * (ch + 26) + 8), (18, 18, 18))
+        sheet = Image.new(
+            "RGB",
+            (cols * (cw + 8) + 8, ((len(rows) + cols - 1) // cols) * (ch + 26) + 8),
+            (18, 18, 18),
+        )
         d = ImageDraw.Draw(sheet)
         for i, (code, date, im) in enumerate(rows):
             x = 8 + (i % cols) * (cw + 8)
