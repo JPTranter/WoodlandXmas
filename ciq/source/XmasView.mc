@@ -36,10 +36,13 @@ class XmasView extends WatchUi.WatchFace {
 
     function initialize() {
         WatchFace.initialize();
-        // ONE plate is loaded, not four: the resource compiler packs all of them into the .prg, and only
-        // today's season costs memory. Measured below in docs/LESSONS_LEARNT.md 26.
-        var month = Gregorian.info(Time.now(), Time.FORMAT_SHORT).month;
-        mPlate = WatchUi.loadResource(plateFor(XSeason.current(month)));
+        // ONE plate is loaded, not seven: the resource compiler packs all of them into the .prg, and only
+        // today's costs memory (measured: 80,176 B with one resident, 82,440 B with four).
+        var now = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
+        var y = DevData.PREVIEW ? DevData.YEAR : now.year;
+        var mo = DevData.PREVIEW ? DevData.MONTH : now.month;
+        var da = DevData.PREVIEW ? DevData.DAY : now.day;
+        mPlate = WatchUi.loadResource(plateFor(XEvent.current(y, mo, da), XSeason.current(mo)));
         mEnvelope = WatchUi.loadResource(Rez.Drawables.XmasEnvelope);
         mCapLit = new [5]; mCapOff = new [5];
         mArcBase = WatchUi.loadResource(XAccents.ARC_BASE);
@@ -57,8 +60,11 @@ class XmasView extends WatchUi.WatchFace {
         mBatt = {};
     }
 
-    //! The seasonal plate resource for a season index (XSeason.SPRING..WINTER).
-    function plateFor(season as Lang.Number) {
+    //! The plate resource for a dated event and a season. A dated plate always beats the season.
+    function plateFor(event as Lang.Number, season as Lang.Number) {
+        if (event == XEvent.CHRISTMAS) { return Rez.Drawables.XmasPlateChristmas; }
+        if (event == XEvent.NEWYEAR) { return Rez.Drawables.XmasPlateNewYear; }
+        if (event == XEvent.EASTER) { return Rez.Drawables.XmasPlateEaster; }
         if (season == XSeason.SPRING) { return Rez.Drawables.XmasPlateSpring; }
         if (season == XSeason.AUTUMN) { return Rez.Drawables.XmasPlateAutumn; }
         if (season == XSeason.WINTER) { return Rez.Drawables.XmasPlateWinter; }

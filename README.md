@@ -208,6 +208,33 @@ All four plates are packed into the binary (+350 KB of `.prg`) but only today's 
 simulator: **80,176 B used of 126,880 with one plate resident, 82,440 B with all four held at once** — 2.3 KB
 apart, so the plate is not what the memory budget has to worry about.
 
+### Dated plates
+
+Three more plates belong to a date rather than a season, and a dated plate always beats the seasonal one:
+
+| date | plate |
+|---|---|
+| 24–26 December | Christmas week |
+| 31 December, 1 January | New Year |
+| Good Friday → Easter Monday | Easter |
+
+Easter is **computed**, not tabled: `XEvent.easter` is the Meeus/Jones/Butcher Gregorian computus, nine lines
+of integer arithmetic, checked against the published Western Easter dates for 2026–2035 (5 Apr, 28 Mar,
+16 Apr, 1 Apr, 21 Apr, 13 Apr, 28 Mar, 17 Apr, 9 Apr, 25 Mar — all ten exact). A ten-year table would be wrong
+in 2036; the formula is right in every year the device will run. It is the **Western** date: Orthodox Easter
+follows the Julian reckoning and can fall up to five weeks later.
+
+<table>
+<tr>
+<td align="center"><img src="docs/images/10-event_xmas_day.png" width="240"><br><b>Christmas week</b><br>2026-12-25</td>
+<td align="center"><img src="docs/images/10-event_new_year_day.png" width="240"><br><b>New Year</b><br>2027-01-01</td>
+<td align="center"><img src="docs/images/10-event_good_friday.png" width="240"><br><b>Easter</b><br>Good Friday 2026-04-03</td>
+</tr>
+</table>
+
+Those three are real captures with the calendar date set and no plate forced, so they prove the date mapping
+rather than the resource. A fourth fixture, Easter Tuesday (2026-04-07), correctly falls back to spring.
+
 ## Install
 
 1. Connect the watch by USB — it mounts as a drive with a `GARMIN\APPS` folder.

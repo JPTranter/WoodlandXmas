@@ -233,3 +233,23 @@ inherits a hidden console and creates no window.
 
 **Rule:** when a launcher's child is a different runtime, check for a window from THAT runtime, not from the
 one you started.
+
+## 28. Easter is nine lines of arithmetic, not a ten-year table
+
+`XEvent.easter` implements the Meeus/Jones/Butcher Gregorian computus and matches the published Western dates
+for 2026-2035 exactly (5 Apr, 28 Mar, 16 Apr, 1 Apr, 21 Apr, 13 Apr, 28 Mar, 17 Apr, 9 Apr, 25 Mar). The
+watch already knows the year, so a table would be a 2036 bug with no way to verify it on a wrist, and the
+Good Friday window falls out of the same comparison against `dayOfYear`.
+
+**Rule:** when a date rule is periodic, implement the rule and verify it against a published decade; only table
+what cannot be computed.
+
+## 29. A seasonal prompt must name what to REMOVE, not only what to add
+
+The New Year plate came back carrying the Christmas holly and red berries, because the prompt described frost,
+gold sparks and ribbons without saying the evergreen garland goes away - the same carving makes the previous
+season the model's default. Adding "NO holly, NO red berries, NO pine cones ... the garland becomes slim gold
+ribbon and bare frosted sprigs" produced a plate that reads as New Year at a glance.
+
+**Rule:** for each variant, say what the reference has that this one must not, and name the material it is
+replaced with.

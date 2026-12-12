@@ -13,6 +13,8 @@ module DevData {
     const MERIDIEM = "";      // "am" / "pm" in a 12-hour profile; empty for 24-hour
     const DATE = "Wed 15";    // the donor view (LcdView) still reads this; XmasView uses LANG/DOW/DAY
     const LANG = "eng";       // which weekday table the fixture date uses (see ciq/source/XDays.mc)
+    const YEAR = 2026;        // the fixture calendar date, used only while PREVIEW is true
+    const MONTH = 12;
     const DOW = 4;            // 1 = Sunday
     const DAY = 15;
     const HR = 120;
@@ -30,6 +32,8 @@ module DevData {
     const UNREAD = true;
     // Which plate a fixture wears: -1 derives it from the date (see XSeason), 0..3 forces spring..winter.
     const SEASON = -1;
+    // The dated plate to force: -1 derives it from the date (see XEvent), 0 Christmas, 1 New Year, 2 Easter.
+    const EVENT = -1;
     // Draws the runtime memory figures over the plate, for measuring what the atlas costs. Development only.
     const MEMPROBE = false;
 }

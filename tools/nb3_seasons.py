@@ -5,6 +5,7 @@ positions fixed by XLayout. So a seasonal plate is only usable if every ornament
 where it is - the prompt says so, and the reference image is the plate itself, not the finished face.
 
     python tools/nb3_seasons.py                    # spring, autumn, winter
+    python tools/nb3_seasons.py --only christmas newyear easter   # the dated plates
     python tools/nb3_seasons.py --only spring
     python tools/nb3_seasons.py --no-generate      # re-process the masters already in out/seasons
 
@@ -58,6 +59,23 @@ replace the pine needles. Low golden afternoon light; keep the wood grain visibl
     "winter": """snowy winter. A settled layer of snow on the top edges of the sprays, the border and the
 scrollwork, frost filigree in the recesses, a few small snowflakes, and pale cool light. Everything still
 reads as the same carving under the snow; keep the wood grain visible in the unswept areas.""",
+}
+
+
+# Plates that belong to a DATE rather than a season. Same pipeline, same gate: these are also re-dresses of
+# the one carving, so XLayout's measured rows still apply.
+EVENTS = {
+    "christmas": """Christmas week. Deep settled snow on the sprays and the border, holly with bright red
+berries, two or three pine cones, and small red ribbon loops tucked into the recesses; a warm candlelit tone
+in the wood so the plate reads festive rather than merely cold. Everything still reads as the same carving.""",
+    "newyear": """New Year's Eve. A thin frost over the carving, a scatter of small gold star sparks and a few
+fine gold ribbons in the recesses, midnight-blue shadow in the deepest cuts, and a warm highlight on the top
+edges of the border. NO holly, NO red berries, NO pine cones and NO snow-laden pine - the evergreen garland
+becomes slim gold ribbon and bare frosted sprigs, so the plate cannot be mistaken for the Christmas one.
+Restrained - sparks, not fireworks.""",
+    "easter": """Easter. Fresh spring light: pale-green moss, unfurling fern and blossom sprigs where the pine
+was, and three small painted eggs (one cream, one soft pink, one pale blue) tucked into the recessed fields.
+Warm morning light; the wood grain stays visible and the field shapes stay clear.""",
 }
 
 
@@ -200,11 +218,13 @@ def process(season, master):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--only", nargs="+", choices=sorted(SEASONS))
+    ap.add_argument("--only", nargs="+", choices=sorted(list(SEASONS) + list(EVENTS)))
     ap.add_argument("--no-generate", action="store_true")
     ap.add_argument("--resolution", default="2K")
     a = ap.parse_args()
-    names = a.only or list(SEASONS)
+    table = dict(SEASONS)
+    table.update(EVENTS)
+    names = a.only or list(table)
 
     ref = None
     for season in names:
@@ -222,7 +242,7 @@ def main():
             status, payload = post(
                 {
                     "model": MODEL,
-                    "prompt": PREAMBLE + SEASONS[season],
+                    "prompt": PREAMBLE + table[season],
                     "resolution": a.resolution,
                     "input_references": [ref],
                 }
