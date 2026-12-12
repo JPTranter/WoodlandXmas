@@ -94,6 +94,9 @@
     <bitmap id="XgfSmall29" filename="xgf_small_29.png"/>
     <bitmap id="XgfSmall30" filename="xgf_small_30.png"/>
     <bitmap id="XmasPlate" filename="xmas_plate.png"/>
+    <bitmap id="XmasPlateSpring" filename="xmas_plate_spring.png"/>
+    <bitmap id="XmasPlateAutumn" filename="xmas_plate_autumn.png"/>
+    <bitmap id="XmasPlateWinter" filename="xmas_plate_winter.png"/>
     <bitmap id="XmasAccents" filename="xmas_accents.png"/>
       <bitmap id="XgfVal14" filename="xgf_val_14.png"/>
       <bitmap id="XgfVal15" filename="xgf_val_15.png"/>

@@ -68,11 +68,14 @@ def main():
         simshot.quiet_launch(
             [os.path.join(sdk, "bin", "monkeydo.bat"), args.prg, "venusq2m"],
             cwd=os.path.join(ROOT, "ciq"),
+            hidden_console=True,
         )
         print("monkeydo launched; settling %.0f s" % args.settle)
         time.sleep(args.settle)
         simshot.deactivate(win)
-        print(simshot.keep_focus(fg))
+        # monkeydo's java deployer allocates its own console even under CREATE_NO_WINDOW; send it back too.
+        moved = simshot.deactivate_titled("monkeybrains")
+        print(simshot.keep_focus(fg) + ("  [hid %d java window(s)]" % moved if moved else ""))
 
     wins = simshot.windows(simshot.WINDOW_TITLE)
     if not wins:

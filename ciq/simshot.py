@@ -119,8 +119,10 @@ def windows(title_sub):
 
 
 CREATE_NO_WINDOW = 0x08000000      # no console is created for the child at all
+CREATE_NEW_CONSOLE = 0x00000010    # a console of its own, which STARTUPINFO can hide
 DETACHED_PROCESS = 0x00000008
 SWP_NOSIZE, SWP_NOMOVE, SWP_NOACTIVATE, HWND_BOTTOM = 0x0001, 0x0002, 0x0010, 1
+STARTF_USESHOWWINDOW, SW_HIDE = 0x00000001, 0
 
 
 def title_of(h):
@@ -147,18 +149,33 @@ def deactivate(h):
     u32.ShowWindow(h, 4)
 
 
-def quiet_launch(args, cwd=None):
+def quiet_launch(args, cwd=None, hidden_console=False):
     """Start a console program with no console window and no inherited pipes.
 
     Two separate problems: DETACHED_PROCESS stops a child from inheriting the pipe that made `communicate()`
     hang, and CREATE_NO_WINDOW stops cmd.exe flashing a console over the user's windows. A `.bat` starts
     cmd.exe, so without the second flag a push puts a black window on screen even when the simulator is
     already up.
+
+    `hidden_console=True` is for `monkeydo.bat`, whose JAVA deployer allocates its OWN console whatever the
+    batch file does - a window that both flashes and takes the foreground. Giving the child a console of its
+    own through STARTUPINFO with SW_HIDE means java inherits a hidden one and never creates a visible window.
     """
+    si = None
+    flags = DETACHED_PROCESS
+    if hidden_console:
+        si = subprocess.STARTUPINFO()
+        si.dwFlags |= STARTF_USESHOWWINDOW
+        si.wShowWindow = SW_HIDE
+        flags = CREATE_NEW_CONSOLE     # cannot be combined with DETACHED_PROCESS; DEVNULL means no pipe to read
     return subprocess.Popen(
         args, cwd=cwd,
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        creationflags=CREATE_NO_WINDOW | DETACHED_PROCESS,
+        creationflags=flags, startupinfo=si,
+    ) if si else subprocess.Popen(
+        args, cwd=cwd,
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        creationflags=flags,
     )
 
 
@@ -185,12 +202,46 @@ def ensure_running(device="venusq2m", timeout=60.0):
     raise SystemExit("simulator window never appeared")
 
 
+def deactivate_titled(sub):
+    """Push every visible window whose title contains `sub` to the back. Returns how many were moved.
+
+    `monkeydo.bat` runs the deployer as a JAVA process, and java allocates its own console window even when
+    the batch file it was started from has none. That console - titled with the java command line, so
+    `monkeybrains.jar` appears in it - is what still grabbed the foreground after the batch was made quiet.
+    """
+    n = 0
+    for h, _title, _box in windows(sub):
+        deactivate(h)
+        n += 1
+    return n
+
+
+def force_foreground(h):
+    """SetForegroundWindow, with the AttachThreadInput dance Windows requires from a background process.
+
+    A plain SetForegroundWindow from a process that is not the foreground process is refused by design. While
+    attached to the foreground window's input queue the call is accepted, which is how a capture run can hand
+    the user back the window they were typing into.
+    """
+    k32 = ctypes.windll.kernel32
+    cur = k32.GetCurrentThreadId()
+    fg = u32.GetForegroundWindow()
+    pid = wt.DWORD(0)
+    fg_tid = u32.GetWindowThreadProcessId(fg, ctypes.byref(pid))
+    if fg_tid and fg_tid != cur:
+        u32.AttachThreadInput(cur, fg_tid, True)
+        ok = bool(u32.SetForegroundWindow(h))
+        u32.AttachThreadInput(cur, fg_tid, False)
+        return ok
+    return bool(u32.SetForegroundWindow(h))
+
+
 def keep_focus(prev_hwnd):
     """Try to hand the foreground back to whatever had it. Reports what actually happened."""
     now = u32.GetForegroundWindow()
     if not prev_hwnd or now == prev_hwnd:
         return "focus unchanged (%s)" % (title_of(now) or "?")
-    u32.SetForegroundWindow(prev_hwnd)
+    force_foreground(prev_hwnd)
     after = u32.GetForegroundWindow()
     if after == prev_hwnd:
         return "focus restored to %s" % title_of(prev_hwnd)

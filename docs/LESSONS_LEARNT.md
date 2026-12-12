@@ -211,3 +211,25 @@ from a build that could not survive a minute. The status bar (111.0/123.9 kB) wa
 
 **Rule:** before calling a memory-hungry build good, leave it up for at least one readings refresh (a minute),
 and read the simulator's own figures rather than inferring from a frame.
+
+## 26. Four plates cost 350 KB of flash and almost nothing of the heap
+
+All four seasonal plates are packed into the `.prg` (1,362,428 -> 1,712,588 B) and exactly one is loaded:
+**80,176 B used of 126,880**. Holding all four in RAM at once measured **82,440 B** - 2.3 KB more, so `loadResource`
+on a 320x360 RGBA plate costs about 755 B of app heap, not the 230 KB the pixel count implies: the pixels live
+in the drawable pool, outside `usedMemory`.
+
+**Rule:** price a bitmap by MEASURING `usedMemory` with it loaded, not by width x height x 2. And still load
+only the one you draw - the cheap-looking cost is not zero, and the four-plate delta is the wrong thing to
+budget from when every additional bitmap moves the same way.
+
+## 27. A `.bat` is not quiet just because the parent has no console
+
+`monkeydo.bat` runs its deployer as a JAVA process, and java allocates its OWN console window even when the
+batch file was started with `CREATE_NO_WINDOW`; that window then takes the foreground over the user's work.
+`CREATE_NO_WINDOW` cannot be combined with `CREATE_NEW_CONSOLE`, and `DETACHED_PROCESS` cannot either, so the
+route that works is `CREATE_NEW_CONSOLE` plus `STARTUPINFO` with `STARTF_USESHOWWINDOW`/`SW_HIDE`: java then
+inherits a hidden console and creates no window.
+
+**Rule:** when a launcher's child is a different runtime, check for a window from THAT runtime, not from the
+one you started.

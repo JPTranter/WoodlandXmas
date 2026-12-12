@@ -199,6 +199,15 @@ To ship a season: copy `docs/plates/<season>_320x360.png` over `ciq/resources/dr
 rebuild. The plates are 1x RGBA, the size Connect IQ draws at; the 2K masters stay in the gitignored
 `out/seasons/`.
 
+**Switching is automatic.** `XSeason.forMonth` maps the date to a season (Mar–May spring, Jun–Aug summer,
+Sep–Nov autumn, Dec–Feb winter) and flips it six months when the watch reports a position south of the
+equator, so a December wrist in Sydney wears summer. A face gets no hemisphere from the device, so
+`Position.getInfo()` is the only source and a missing fix is treated as northern.
+
+All four plates are packed into the binary (+350 KB of `.prg`) but only today's is loaded. Measured on the
+simulator: **80,176 B used of 126,880 with one plate resident, 82,440 B with all four held at once** — 2.3 KB
+apart, so the plate is not what the memory budget has to worry about.
+
 ## Install
 
 1. Connect the watch by USB — it mounts as a drive with a `GARMIN\APPS` folder.

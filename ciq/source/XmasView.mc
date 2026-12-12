@@ -3,6 +3,8 @@ using Toybox.Graphics;
 using Toybox.Math;
 using Toybox.Lang;
 using Toybox.System;
+using Toybox.Time;
+using Toybox.Time.Gregorian;
 
 // The Christmas / winter-forest skin.
 class XmasView extends WatchUi.WatchFace {
@@ -34,7 +36,10 @@ class XmasView extends WatchUi.WatchFace {
 
     function initialize() {
         WatchFace.initialize();
-        mPlate = WatchUi.loadResource(Rez.Drawables.XmasPlate);
+        // ONE plate is loaded, not four: the resource compiler packs all of them into the .prg, and only
+        // today's season costs memory. Measured below in docs/LESSONS_LEARNT.md 26.
+        var month = Gregorian.info(Time.now(), Time.FORMAT_SHORT).month;
+        mPlate = WatchUi.loadResource(plateFor(XSeason.current(month)));
         mEnvelope = WatchUi.loadResource(Rez.Drawables.XmasEnvelope);
         mCapLit = new [5]; mCapOff = new [5];
         mArcBase = WatchUi.loadResource(XAccents.ARC_BASE);
@@ -50,6 +55,14 @@ class XmasView extends WatchUi.WatchFace {
         mSmall = {};
         mUnit = {};
         mBatt = {};
+    }
+
+    //! The seasonal plate resource for a season index (XSeason.SPRING..WINTER).
+    function plateFor(season as Lang.Number) {
+        if (season == XSeason.SPRING) { return Rez.Drawables.XmasPlateSpring; }
+        if (season == XSeason.AUTUMN) { return Rez.Drawables.XmasPlateAutumn; }
+        if (season == XSeason.WINTER) { return Rez.Drawables.XmasPlateWinter; }
+        return Rez.Drawables.XmasPlate;
     }
 
     //! One atlas glyph, loaded once. `cache` is the empty dictionary for that atlas, `table` its

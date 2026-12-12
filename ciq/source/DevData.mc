@@ -28,6 +28,8 @@ module DevData {
     const FAHRENHEIT = false; // true labels the value °F (the value is already converted)
     const IMPERIAL = false;   // true converts the distance to miles and labels it "mi"
     const UNREAD = true;
+    // Which plate a fixture wears: -1 derives it from the date (see XSeason), 0..3 forces spring..winter.
+    const SEASON = -1;
     // Draws the runtime memory figures over the plate, for measuring what the atlas costs. Development only.
     const MEMPROBE = false;
 }
