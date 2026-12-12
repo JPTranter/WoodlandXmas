@@ -175,6 +175,30 @@ python tools/sweep_values.py --profiles min mid max us uswide
 
 ![The face](docs/images/08-final.png)
 
+## 11. The same face in four seasons
+
+The plate is the only thing that changes. Each season is a reference-conditioned re-dress of
+`docs/layers/plate_1x.png` (`python tools/nb3_seasons.py`), and the returned render is masked with the shipped
+plate's own alpha, so the silhouette - the carved border, the rounded corners, the recessed field shapes - is
+byte-identical to the one `XLayout`'s twelve baselines were measured against. Nothing about the layout moves:
+the rows land within 1 px of the shipped face at the top, and the measured ink/plate contrast at the weakest
+row (the date, cream on wood) moves from 2.6:1 in summer to 2.4:1 in winter.
+
+<table>
+<tr>
+<td align="center"><img src="docs/images/09-season_summer.png" width="240"><br><b>Summer</b><br>the shipped plate</td>
+<td align="center"><img src="docs/images/09-season_spring.png" width="240"><br><b>Spring</b><br>blossom, fern, moss</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/images/09-season_autumn.png" width="240"><br><b>Autumn</b><br>turning leaves, acorns</td>
+<td align="center"><img src="docs/images/09-season_winter.png" width="240"><br><b>Snowy winter</b><br>settled snow, frost</td>
+</tr>
+</table>
+
+To ship a season: copy `docs/plates/<season>_320x360.png` over `ciq/resources/drawables/xmas_plate.png` and
+rebuild. The plates are 1x RGBA, the size Connect IQ draws at; the 2K masters stay in the gitignored
+`out/seasons/`.
+
 ## Install
 
 1. Connect the watch by USB — it mounts as a drive with a `GARMIN\APPS` folder.
