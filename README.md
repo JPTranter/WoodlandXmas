@@ -3,8 +3,8 @@
 A winter-forest watch face for the **Garmin Venu Sq 2** (320 × 360), and the record of how it was made: from a
 single generated panel of artwork to a signed release that reads the watch's own sensors.
 
-Everything below happened in that order, and each step left the image or the number that justified the next
-one. Where a step went wrong, the wrong version is shown, because that is what the fix was measured against.
+Every step below left the number that justifies the next one, and each measurement is quoted so it can be
+re-checked rather than taken on trust.
 
 ---
 
@@ -52,19 +52,16 @@ at.
 the metric tables the view consumes. The treatment is measured, not tuned by eye: the bevel width, the emboss
 polarity and the shadow offset were each proved against the artwork before being adopted.
 
-## 4. First assembly, and the two things it got wrong
+## 4. Assembly
 
-With the plate, the chrome, the capsules, the rail and the glyph atlas in place, the face drew for the first
-time. This is that render:
+The plate, chrome, capsules, rail and glyph atlases assemble into the face, and two structural rules decide
+whether that render is legible:
 
-![The first assembly](docs/images/04-first_assembly.png)
-
-Two faults are visible, and both are the reason the rest of the project is built around measurement:
-
-1. **The units float.** `bpm`, `km` and `°C` hang below the digits they belong to. Every run had been placed
-   by its *ink top*, so when an atlas was re-sized the ink grew downward and the bottom left the design's row.
-2. **The body battery is a fill.** The rail carried eleven pre-rendered levels, so the arc was either lit
-   left-to-right or shown as a still — the circle was baked in at whichever position the artist drew it.
+1. **Place every run by its baseline** — `y = BOTTOM − INK(atlas)` — with the bottoms taken from the design's
+   own per-element boxes. Re-sizing an atlas then moves the ink *up* and leaves the bottom where the design put
+   it; placing by ink top lets the ink grow downward out of its row.
+2. **A gauge that moves is drawn, not pre-rendered.** Pre-rendered levels can only show a marker where the
+   artist put it; one rail plus a marker computed from the reading can show any value.
 
 ## 5. Placing by baseline, and the trap inside the measurement
 
@@ -106,10 +103,12 @@ The eleven-level arc was replaced with one rail plus a drawn marker:
 - The mid line **attenuates at the circle**: lit up to the reading, dim after it. The artwork had that boundary
   frozen where its marker was drawn, which read as a colour step in an otherwise empty rail.
 
-Two of my own mistakes live in this step and are worth keeping: the marker first rendered teal because
-`dc.setColor` takes `0xRRGGBB` and I handed it an RGB565 word; and the travelled line drew one long chord
-across the whole face because its pen started at the fitted circle's angle 0 instead of the rail's start
-angle. The first was caught in a render, the second by a baseline gate reporting a line where no text was.
+Two rendering traps this step makes concrete:
+
+- **`dc.setColor` takes `0xRRGGBB`, not an RGB565 word.** A colour sampled as `(206,176,125)` and packed to
+  565 draws teal-green. Emit sampled colours as `0x%02X%02X%02X`.
+- **Seed a path pen at the path's START angle, not at 0°.** 0° is the fitted circle's rightmost point, far off
+  the rail, so the first `drawLine` runs as one straight chord across the whole face.
 
 ## 7. Extremes, because the fixture is the easy case
 
@@ -141,34 +140,33 @@ That render is the release build in the simulator: `07:02`, `Sat 12`, 0 bpm, 0 s
 the zeros are the simulator having no sensors. Sunrise and sunset are blank here for the same reason: no
 location, no sun times. On the watch they fill from the phone's position.
 
-## 9. Every English region, not just mine
+## 9. Every region, not one
 
-The face was built for one wrist and then audited against every English-speaking region, which found four
-defects that a British or American user would each report in one day:
+The face is built for a worldwide wrist, and each rule below is the contract it keeps:
 
-- **The temperature was converted and mislabelled.** `temperatureUnits == STATUTE` converted the value to
-  Fahrenheit and the drawn label stayed `°C`, so a US wrist read `69.8 °C`. The unit now travels with the
-  value (`fahrenheit`) and the label is drawn from it.
-- **`distanceUnits` was ignored.** The miles branch never existed: `distance(cm, imperial)` took the flag and
-  returned kilometres, labelled `km`. One divisor fixes it - 100 000 cm to a kilometre, 160 934 to a mile -
-  and `mi` is narrower than `km`, so the row cannot overflow.
-- **A 12-hour clock had no am/pm and a 24-hour leading zero.** `03:05` at breakfast and `3:05` at tea time
-  are the same string. The clock now follows `is24Hour` with no padding, carries `am`/`pm` beside it, and is
-  centred on the design's own ink box (x 45..273, centre 159) so the shorter string does not slide left.
-- **The sun row was always 24-hour**, so a 12-hour wrist read `3:05` beside a sunset of `19:45`.
+- **A reading's unit travels with its value.** `temperatureUnits` and `distanceUnits` choose the unit at the
+  data path (`°F`, `mi`) and the label is drawn from the same dictionary entry — a converted value with a fixed
+  label reads `69.8 °C` on a statute wrist. The divisors are 100 000 cm to a kilometre and 160 934 to a mile,
+  taken in integer centimetres; `mi` (20 px) is narrower than `km` (26), so the row cannot overflow.
+- **One clock rule for every row that shows a time.** `hhmm(h, m, is24)` serves the clock *and* the sun row:
+  24-hour is zero-padded, 12-hour is not (`3:05`) and carries `am`/`pm` beside it in the 21 px atlas. The
+  clock is centred on the design's ink box (x 45..273, centre 159), so the shorter 12-hour string keeps the
+  face's axis.
 
-Two atlas facts made this a generator change rather than a view change: a bitmap atlas is a closed character
-set (`i`, `F` and `a` did not exist at 13 px), and `run()` advances 6 px and draws NOTHING for a missing
-glyph - a new label ships as a silent hole, not a build error. The date stays `Wed 15`: it carries no month,
-so there is no day/month order to get wrong, and this SDK exposes no region to get it right with.
+- **Weekday names for the 25 Latin-script languages the watch lists** (`XDays`), chosen from
+  `systemLanguage`, stored as one `|`-joined string per language and split once. The date is
+  `<weekday> <day>`, which carries no month and therefore no day/month order to misread — and this SDK exposes
+  no region to get that order right with.
+- **The atlas is generated to the languages.** The generator refuses a table whose characters the atlas cannot
+  draw and de-duplicates every charset, so coverage is a build-time property rather than a review habit. A
+  missing glyph is not an error at runtime: the drawer advances 6 px and paints nothing.
 
-Everything above is proven by four fixtures - `min`, `mid`, `max` and a 12-hour statute `us` - and the review
-that produced the list is reproducible:
+Everything above is proven by fixtures — `min`, `mid`, `max`, a 12-hour statute `us`, `uswide` — and a
+language sweep that captures all 25 date rows:
 
 ```
-python tools/ask_claude_review.py --question out/review-i18n-question.md \
-    --files ciq/source/XData.mc ciq/source/XmasView.mc --out out/review-i18n.md
 python tools/sweep_values.py --profiles min mid max us uswide
+python tools/sweep_languages.py
 ```
 
 ## 10. The face
@@ -261,16 +259,14 @@ hemisphere branch cannot be reached there; the derivation itself is `XSeason.isS
 Press and hold the screen for **about a second** and the face advances to the next plate, and keeps it for
 **seven days**; after that the date takes over again on its own. The side button does the same.
 
-What the device actually does was measured, not assumed (synthetic presses on the simulator): a 0.08 s tap and
-a 0.5 s press changed nothing, while 1.0 s and 1.4 s presses advanced the plate — the system swallows a brief
-touch and delivers a knuckle-length one as a click to the face's `onTap`. A `WatchFaceDelegate` has no
-`onHold`; `onTap` and `onPress` are the only two hooks it exposes.
+The gesture is fixed by what a face receives: `WatchFaceDelegate` exposes `onTap` and `onPress` only, and the
+device delivers a held touch as a click on release — measured at 0.5 s unchanged and 1.0 s advancing, with a
+light tap swallowed entirely.
 
 The cycle runs summer → spring → autumn → winter → Christmas → New Year → Easter → southern Christmas →
-southern New Year → **auto** → summer. Passing through auto cancels a pin early, and the pin is stored with
-`Application.Storage` (`pinPlate`, `pinDay`), so it survives a restart — verified by pushing the app again and
-capturing the same plate. Expiry is re-checked on every minute tick, so a face that is never taken off the
-wrist still reverts on day eight, not only at its next launch.
+southern New Year → **auto** → summer, so a pin can be cancelled early. The choice is stored with
+`Application.Storage` (`pinPlate`, `pinDay`) and survives a restart; its age is re-checked on every minute
+tick, so a face that is never taken off the wrist still reverts on day eight.
 
 `WoodlandXmas.iq` is the store-style bundle of the same build. Released images contain no signing key and no
 fixture values: `DevData.PREVIEW` must be `false`, and CI refuses to tag one that is not.

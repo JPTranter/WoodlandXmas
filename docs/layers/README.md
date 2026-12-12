@@ -31,16 +31,11 @@ that, and the check is a pixel comparison, not an impression:
 | `accents_1x.png` | the stress arc with its bead, and the five-capsule zone bar with three lit | 5.3 % |
 | `text_1x.png` | all typography, complete and clean: `Wed 31`, `23:59`, `140 bpm`, `45,678`, `99.9 km`, `21.0 °C`, `06:12`, `18:47`, `80%` | 16.6 % |
 
-`panel_sheet.png` is all five side by side at 1:1 on a checker. `face_vs_stack.png` is the chosen face beside
-the stacked layers; `stack_over_black.png` is the stack on black; `icons_overlay.png` tints the icon layer red
-over the face, where every one of the seven lands on its counterpart.
+## Enumerating the marks, not describing them
 
-## What went wrong once
-
-The first icons call returned **only the envelope** — the other six marks are illustrations printed on the
-wood, so "the small marks only" was read as "the one plain symbol". Enumerating all seven, with the reading
-each one sits beside and "even the smallest mark must be emitted - it is a mark, not decoration", fixed it in
-one call. The plate was checked and does **not** carry the marks, so nothing was double-drawn.
+A category phrase ("the small marks only") returns one symbol, because six of the seven marks are illustrations
+printed on the wood rather than plain glyphs. The brief that works enumerates all seven, names the reading each
+one sits beside, and adds "even the smallest mark must be emitted — it is a mark, not decoration".
 
 ## Masters
 
@@ -72,7 +67,7 @@ its own positions and sizes.
 
 Rule: **the icon layer is only for marks the plate does NOT carry.** Composite plate + chrome + accents + text
 plus the envelope alone; adding the whole icon layer scores mean Δ 17.9/255 and looks wrong, envelope-only
-scores 17.5 and looks right (`icons_double_draw.png`, panels: design / all seven / envelope only).
+scores 17.5 and looks right.
 
 ## No font matches the design's advances
 
