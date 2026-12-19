@@ -20,7 +20,7 @@ sys.path.insert(0, HERE)
 import make_bevel_font as M  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
-FONT = r"C:\Users\jptra\Projects\VenuSq2Readouts\gen\fonts-src\Urbanist.ttf"
+FONT = r"C:\Users\jptra\Projects\garmin-faces\VenuSq2Readouts\gen\fonts-src\Urbanist.ttf"
 
 # ONE RUN PER STRING, as the face draws them. The design's bright-ink box is the anchor and every READING is
 # held at the 26 px floor even where the design set it smaller (80 %, the date, the sun times). Units keep the

@@ -22,7 +22,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import make_bevel_font as M  # noqa: E402
 
-FONT = r"C:\Users\jptra\Projects\VenuSq2Readouts\gen\fonts-src\Urbanist.ttf"
+FONT = r"C:\Users\jptra\Projects\garmin-faces\VenuSq2Readouts\gen\fonts-src\Urbanist.ttf"
 DRAW = os.path.join(ROOT, "ciq", "resources", "drawables")
 XML = os.path.join(DRAW, "drawables.xml")
 MC = os.path.join(ROOT, "ciq", "source", "XGlyphs.mc")

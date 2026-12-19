@@ -24,7 +24,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONT_CANDIDATES = [
     os.path.join(ROOT, "gen", "fonts-src", "Urbanist.ttf"),
     os.path.join(ROOT, "..", "VenuSq2Readouts", "gen", "fonts-src", "Urbanist.ttf"),
-    r"C:\Users\jptra\Projects\VenuSq2Readouts\gen\fonts-src\Urbanist.ttf",
+    r"C:\Users\jptra\Projects\garmin-faces\VenuSq2Readouts\gen\fonts-src\Urbanist.ttf",
 ]
 PLATE = [os.path.join(ROOT, "docs", "layers", "plate_1x.png")]
 
