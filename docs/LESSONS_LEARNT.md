@@ -266,6 +266,9 @@ A negative list leaves the model a hole to fill with what the reference already 
 
 ## 31. A watch face receives a HELD touch, not a tap
 
+> Superseded by 33: the tap/hold cycling this measured was removed; plate choice is now the system's
+> Customize settings view (`getSettingsView()`), which the wearer reaches from the Watch Face menu.
+
 `WatchFaceDelegate` exposes `onTap` and `onPress` and nothing else - there is no `onHold` for a face. Measured
 with synthetic presses on the simulator, the device is the other half of the story: 0.08 s and 0.5 s presses
 changed nothing, 1.0 s and 1.4 s presses advanced the plate. The system swallows a brief touch and delivers a
@@ -277,9 +280,48 @@ two different facts.
 
 ## 32. A saved choice needs a day stamp and a re-check, not just a flag
 
+> Superseded by 33: the seven-day pin (`XOverride`, `Application.Storage`) was removed. The choice is now a
+> Property, set from the watch's settings menu or the phone, and it holds until it is changed - an explicit
+> choice needs no expiry.
+
 The plate pin is two `Application.Storage` values - the index and the day number (`Time.now().value() / 86400`)
 - and the expiry is re-evaluated on every minute tick, so a face that is never taken off the wrist reverts after
 seven days instead of only at its next launch. Verified three ways: the plate survives a restart, a pinned
 plate reverts when the fixture fakes a seven-day-old stamp, and cycling through AUTO clears it early.
 
 **Rule:** persist the moment a choice was made, not a boolean, and re-check the rule while the app is running.
+
+## 33. A watch face's settings are getSettingsView(), not a gesture on the face
+
+A face's main view cannot take input and cannot push views, so any "gesture to change something" has to ride
+`WatchFaceDelegate.onTap`/`onPress` - which the system also delivers for ordinary button presses. That is how
+a press for the backlight could advance and pin the plate, and leave the wrist on Easter in December.
+
+`AppBase.getSettingsView()` is the sanctioned on-watch configuration: return `[Menu2, Menu2InputDelegate]`
+and the system adds the entry to the Watch Face menu (Customize). The same values go in
+`resources/settings/properties.xml` + `settings.xml` for the phone side, so both UIs write one
+`Application.Properties` value and nothing is kept in `Application.Storage`. A write from your own settings
+view does NOT raise `onSettingsChanged()` (that is for phone pushes), so the face re-reads the Property on
+its minute tick - which also makes the date roll over at midnight without a restart.
+
+**Rule:** configuration belongs in the platform's settings framework (Property + settings view); never
+overload an input the system already uses for something else.
+
+## 34. A release gate must name EVERY fixture, not the one called "preview"
+
+`tools/make.py` refused a `--release` build while `DevData.PREVIEW` was true, and let `EVENT`, `SEASON`,
+`PIN_AGE`, `PROBE`, `CYCLE_BG`, `MEMPROBE` straight through. The southern-plate captures were made on the
+watch with `EVENT` and `SEASON` forced; that binary then ignores the date and wears Easter forever, and the
+gate called it a release. `release_refusals(fixture_flags())` now asserts the whole list, and both
+`make.py build --release` and `release.py` call it.
+
+**Rule:** when compile-time fixtures exist, the release gate enumerates them from the source and checks every
+one against its derive-from-reality value - fail closed on a missing constant.
+
+## 35. A date window has a day after it
+
+The Christmas window is 24-26 December. On 27 December the dated check returns NONE and the seasonal
+fallback decides - and the fallback was `return 0`, the base holly plate, so a Melbourne summer wore snow for
+days every year. `autoPlate` now returns the summer plate (7) for SUMMER, in either hemisphere.
+
+**Rule:** check the day after a date window, not only the days inside it.

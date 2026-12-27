@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+  <!-- The two choices a wearer can make. Both are Properties rather than Application.Storage, so the phone app
+       (resources/settings/settings.xml) and the watch's own Watch Face menu (XSettings, AppBase
+       .getSettingsView) edit the SAME value and the face has one place to read from.
+
+       Plate: 0 = Auto (the date and hemisphere decide), 1..9 = a fixed plate, index + 1. The indices are the
+       stable plateFor() numbers in XmasView. Hemisphere: 0 = from Position, 1 = northern, 2 = southern - the
+       Venu Sq 2 has no GPS of its own, so a watch that never gets a phone fix would otherwise read as
+       northern forever. -->
+  <properties>
+    <property id="Plate" type="number">0</property>
+    <property id="Hemisphere" type="number">0</property>
+  </properties>
+</resources>

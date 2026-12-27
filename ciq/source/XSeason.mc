@@ -6,8 +6,11 @@
 //
 // A face gets no hemisphere from the device. `Position.getInfo()` is the only source (the Positioning
 // permission the sun rows already need); without a fix the face assumes NORTHERN, which is the larger
-// population and keeps a face with no location from flipping on a stale one.
+// population and keeps a face with no location from flipping on a stale one. The Venu Sq 2 has no GPS of
+// its own, so a watch that never gets a phone fix stays northern - hence the Hemisphere setting
+// (0 Auto, 1 Northern, 2 Southern) which overrides the position when the wearer sets it.
 
+using Toybox.Application;
 using Toybox.Lang;
 using Toybox.Position;
 
@@ -16,6 +19,10 @@ module XSeason {
     const SUMMER = 1;
     const AUTUMN = 2;
     const WINTER = 3;
+
+    const HEMI_AUTO = 0;
+    const HEMI_NORTH = 1;
+    const HEMI_SOUTH = 2;
 
     //! Northern seasons by month: Mar-May spring, Jun-Aug summer, Sep-Nov autumn, Dec-Feb winter.
     function forMonth(month as Lang.Number, southern as Lang.Boolean) as Lang.Number {
@@ -30,7 +37,18 @@ module XSeason {
     }
 
     //! True when the watch reports a position south of the equator. A zeroed or missing fix is northern.
+    //! The Hemisphere setting wins over the position when the wearer set it.
     function isSouthern() as Lang.Boolean {
+        var h = Application.Properties.getValue("Hemisphere");
+        if (h != null) {
+            var v = h as Lang.Number;
+            if (v == HEMI_SOUTH) {
+                return true;
+            }
+            if (v == HEMI_NORTH) {
+                return false;
+            }
+        }
         try {
             var pi = Position.getInfo();
             if (pi == null || pi.position == null) {

@@ -2,5 +2,27 @@
   <strings>
     <string id="AppName">Woodland Xmas</string>
     <string id="ProbeName">Hue Probe</string>
+
+    <!-- Settings: Plate. One title per option, shared by the phone list and the on-watch menu. -->
+    <string id="PlateTitle">Plate</string>
+    <string id="PlatePrompt">Which plate the face wears</string>
+    <string id="Current">current</string>
+    <string id="PlateAuto">Auto (by date)</string>
+    <string id="PlateBase">Woodland</string>
+    <string id="PlateSpring">Spring</string>
+    <string id="PlateAutumn">Autumn</string>
+    <string id="PlateWinter">Winter</string>
+    <string id="PlateChristmas">Christmas</string>
+    <string id="PlateNewYear">New Year</string>
+    <string id="PlateEaster">Easter</string>
+    <string id="PlateChristmasSouth">Summer Christmas</string>
+    <string id="PlateNewYearSouth">Summer New Year</string>
+
+    <!-- Settings: Hemisphere. Only needed when Position gives no fix; Auto follows the watch's position. -->
+    <string id="HemisphereTitle">Hemisphere</string>
+    <string id="HemispherePrompt">Which hemisphere's seasons to wear</string>
+    <string id="HemiAuto">Auto (from position)</string>
+    <string id="HemiNorth">Northern</string>
+    <string id="HemiSouth">Southern</string>
   </strings>
 </resources>

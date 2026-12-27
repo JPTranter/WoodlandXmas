@@ -6,7 +6,7 @@ never hold the key. CI still guards the repo (history secret scan, lint, generat
     python tools/release.py --dry-run          # everything except the tag and the publish
     python tools/release.py --version v0.1.0
 
-Refuses on: a dirty tree, PREVIEW true, an existing tag, or a repo with no remote.
+Refuses on: a dirty tree, ANY DevData fixture set (PREVIEW, EVENT, SEASON, the probes), an existing tag, or a repo with no remote.
 """
 
 import argparse
@@ -38,8 +38,15 @@ def main():
     if dirty and not a.dry_run:
         sys.exit("working tree is dirty - commit first:\n" + dirty)
 
-    if "const PREVIEW = true" in open(DEVDATA, encoding="utf-8").read():
-        sys.exit("DevData.PREVIEW is true: a release must read the watch, not a fixture")
+    sys.path.insert(0, HERE)
+    from make import fixture_flags, release_refusals
+
+    bad = release_refusals(fixture_flags())
+    if bad:
+        sys.exit(
+            "DevData fixtures are set - a release must read the watch, not a fixture: "
+            + "; ".join(bad)
+        )
 
     if (
         subprocess.run(["git", "remote"], cwd=ROOT, capture_output=True, text=True).stdout.strip()

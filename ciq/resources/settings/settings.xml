@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+  <!-- Phone-side settings: shown in Garmin Connect / the Connect IQ store app / Garmin Express under the watch
+       face's settings. The watch's own Watch Face menu offers the same Plate list (see XSettings.mc). -->
+  <settings>
+    <setting propertyKey="@Properties.Plate" title="@Strings.PlateTitle" prompt="@Strings.PlatePrompt">
+      <settingConfig type="list">
+        <listEntry value="0">@Strings.PlateAuto</listEntry>
+        <listEntry value="1">@Strings.PlateBase</listEntry>
+        <listEntry value="2">@Strings.PlateSpring</listEntry>
+        <listEntry value="3">@Strings.PlateAutumn</listEntry>
+        <listEntry value="4">@Strings.PlateWinter</listEntry>
+        <listEntry value="5">@Strings.PlateChristmas</listEntry>
+        <listEntry value="6">@Strings.PlateNewYear</listEntry>
+        <listEntry value="7">@Strings.PlateEaster</listEntry>
+        <listEntry value="8">@Strings.PlateChristmasSouth</listEntry>
+        <listEntry value="9">@Strings.PlateNewYearSouth</listEntry>
+      </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.Hemisphere" title="@Strings.HemisphereTitle" prompt="@Strings.HemispherePrompt">
+      <settingConfig type="list">
+        <listEntry value="0">@Strings.HemiAuto</listEntry>
+        <listEntry value="1">@Strings.HemiNorth</listEntry>
+        <listEntry value="2">@Strings.HemiSouth</listEntry>
+      </settingConfig>
+    </setting>
+  </settings>
+</resources>

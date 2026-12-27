@@ -63,14 +63,44 @@ def find_sdk():
     raise SystemExit("no Connect IQ SDK found under %APPDATA%/Garmin/ConnectIQ/Sdks")
 
 
-def preview_flag():
-    """(PREVIEW value, the line) from DevData.mc - a release build must not carry it true."""
+#: DevData constants that must sit at their derive-from-reality value in a release build. PREVIEW is the
+#: fixture date; EVENT and SEASON force a plate; the rest are probes.
+RELEASE_FIXTURES = {
+    "PREVIEW": "false",
+    "PROBE": "false",
+    "CYCLE_BG": "false",
+    "MEMPROBE": "false",
+    "SEASON": "-1",
+    "EVENT": "-1",
+}
+
+
+def fixture_flags():
+    """{name: value} for every DevData constant, read straight out of DevData.mc.
+
+    A release build must not carry ANY fixture: a forced EVENT or SEASON compiles a plate choice into the
+    binary that then ignores the date forever, and this gate used to check only PREVIEW, so a build made
+    with EVENT = 2 (the on-watch captures of the southern plates) shipped as a face that always wore Easter.
+    """
     path = os.path.join(CIQ, "source", "DevData.mc")
+    found = {}
     for line in open(path, encoding="utf-8"):
-        m = re.match(r"\s*const PREVIEW\s*=\s*(true|false)", line)
+        m = re.match(r"\s*const\s+([A-Z0-9_]+)\s*=\s*([^;]+);", line)
         if m:
-            return m.group(1) == "true", line.strip()
-    raise SystemExit("DevData.mc has no PREVIEW constant")
+            found[m.group(1)] = m.group(2).strip()
+    missing = sorted(k for k in RELEASE_FIXTURES if k not in found)
+    if missing:
+        raise SystemExit("DevData.mc has no " + ", ".join(missing))
+    return found
+
+
+def release_refusals(flags):
+    """The DevData lines that must change before this tree may be released (empty when it may)."""
+    return [
+        "%s = %s (must be %s)" % (k, flags[k], want)
+        for k, want in RELEASE_FIXTURES.items()
+        if flags[k] != want
+    ]
 
 
 def run(cmd, cwd=None):
@@ -87,12 +117,14 @@ def cmd_assets(args):
 
 def cmd_build(args):
     sdk = find_sdk()
-    preview, _ = preview_flag()
-    if args.release and preview:
-        raise SystemExit(
-            "refusing a release build while DevData.PREVIEW is true - set it to false "
-            "and rebuild (the flag is for the simulator only)"
-        )
+    if args.release:
+        bad = release_refusals(fixture_flags())
+        if bad:
+            raise SystemExit(
+                "refusing a release build - DevData fixtures are set: "
+                + "; ".join(bad)
+                + " (set each back and rebuild; they are for the simulator and on-watch captures)"
+            )
     out = os.path.join(
         ROOT, "release" if args.release else os.path.join(CIQ, "out"), "WoodlandXmas.prg"
     )
@@ -306,7 +338,7 @@ def main():
 
     b = sub.add_parser("build", help="build the face")
     b.add_argument("--device", default=DEVICE_SIM)
-    b.add_argument("--release", action="store_true", help="write into release/ (refuses PREVIEW)")
+    b.add_argument("--release", action="store_true", help="write into release/ (refuses any DevData fixture)")
     b.set_defaults(fn=cmd_build)
 
     s = sub.add_parser("sim", help="build, push to the simulator, capture")

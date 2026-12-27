@@ -1,7 +1,8 @@
 // DEVELOPMENT VALUES - never ship with PREVIEW true.
 //
 // The display elements are being checked before the sensors are wired: battery 80 %, heart zone 3 of
-// 5, stress 80 %. `ciq/make.py build` refuses to produce a release build while PREVIEW is true.
+// 5, stress 80 %. `tools/make.py build --release` refuses while PREVIEW is true OR any fixture below
+// (EVENT, SEASON) or probe is left set: a forced EVENT/SEASON compiles a plate choice into the binary.
 module DevData {
     const PREVIEW = false;
     const PROBE = false;      // temporary: fill the screen red to measure its exact rect
@@ -32,8 +33,6 @@ module DevData {
     const UNREAD = true;
     // Which plate a fixture wears: -1 derives it from the date (see XSeason), 0..3 forces spring..winter.
     const SEASON = -1;
-    // Fixture: pretend a pin was set this many days ago, to reach the seven-day expiry (-1 = real age).
-    const PIN_AGE = -1;
     // The dated plate to force: -1 derives it from the date (see XEvent), 0 Christmas, 1 New Year, 2 Easter.
     const EVENT = -1;
     // Draws the runtime memory figures over the plate, for measuring what the atlas costs. Development only.

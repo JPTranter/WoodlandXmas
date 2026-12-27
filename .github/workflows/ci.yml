@@ -88,9 +88,16 @@ jobs:
           if git ls-files | grep -qiE '\.(prg|iq)$'; then
             echo "release artefacts belong in a GitHub Release, not in the tree"; exit 1
           fi
-      - name: No PREVIEW fixture in a release tag
-        # DevData.PREVIEW=true means the face shows fixed numbers. A tag must not ship it.
+      - name: No DevData fixture set in the tree
+        # PREVIEW fixes the readings; EVENT/SEASON force a plate; the probes draw over the face. A fixture
+        # build compiled into a .prg ignores the date forever, so the same gate the release tools use runs
+        # here on every push: one list, checked from DevData.mc itself.
         run: |
-          if [[ "${GITHUB_REF}" == refs/tags/* ]] && grep -q 'const PREVIEW = true' ciq/source/DevData.mc; then
-            echo "PREVIEW is true in a tagged release"; exit 1
-          fi
+          python3 - <<'PY'
+          import importlib.util, sys
+          spec = importlib.util.spec_from_file_location("make", "tools/make.py")
+          m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+          bad = m.release_refusals(m.fixture_flags())
+          if bad:
+              sys.exit("DevData fixture set: " + "; ".join(bad))
+          PY

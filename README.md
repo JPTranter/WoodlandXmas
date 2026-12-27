@@ -248,28 +248,41 @@ Those two are fixture captures (`EVENT` and `SEASON` forced) because the simulat
 hemisphere branch cannot be reached there; the derivation itself is `XSeason.isSouthern()` on
 `Position.getInfo()` latitude, the same call the seasonal plates use.
 
+**Outside the window, summer wears the summer plate.** 27–30 December, and any summer day with no dated
+event (Jan–Feb in the south, Jun–Aug in the north), used to fall through `autoPlate`'s final `return 0` —
+the base holly plate, snow on a Melbourne summer. `autoPlate` now returns plate 7 (the eucalyptus/red-gum
+art) for SUMMER, so the southern summer and the northern one both wear a summer scene.
+
 ## Install
 
 1. Connect the watch by USB — it mounts as a drive with a `GARMIN\APPS` folder.
 2. Copy `WoodlandXmas.prg` from a release into `GARMIN\APPS`.
 3. Pick **WoodlandXmas** from the watch's app list, or set it as the watch face.
 
-### Touching the face: pin a plate for a week
+### Choosing a plate: the watch's own **Customize** menu, and the phone
 
-Press and hold the screen for **about a second** and the face advances to the next plate, and keeps it for
-**seven days**; after that the date takes over again on its own. The side button does the same.
+There is no gesture on the face. Plate choice is a normal Connect IQ setting, and the face has no input
+delegate at all — the side button and a held touch do nothing to it.
 
-The gesture is fixed by what a face receives: `WatchFaceDelegate` exposes `onTap` and `onPress` only, and the
-device delivers a held touch as a click on release — measured at 0.5 s unchanged and 1.0 s advancing, with a
-light tap swallowed entirely.
+- **On the watch:** Watch Face menu → **Customize** (the system entry `AppBase.getSettingsView()` adds;
+  API 3.2+). `XSettings.mc` returns a `Menu2` list — Auto, Woodland, Spring, Autumn, Winter, Christmas,
+  New Year, Easter, Summer Christmas, Summer New Year — with the current choice marked.
+- **On the phone:** Garmin Connect / the Connect IQ store app / Garmin Express, from the same list in
+  `ciq/resources/settings/settings.xml`. Both UIs edit the same `Application.Properties` value (`Plate`:
+  0 = Auto, 1..9 = plate index + 1), so there is one source of truth and no `Application.Storage` record of
+  our own.
 
-The cycle runs summer → spring → autumn → winter → Christmas → New Year → Easter → southern Christmas →
-southern New Year → **auto** → summer, so a pin can be cancelled early. The choice is stored with
-`Application.Storage` (`pinPlate`, `pinDay`) and survives a restart; its age is re-checked on every minute
-tick, so a face that is never taken off the wrist still reverts on day eight.
+`Hemisphere` (phone settings only: Auto / Northern / Southern) overrides `Position.getInfo()`, for a watch
+that never receives a position fix — the Venu Sq 2 has no GPS of its own, and a missing fix otherwise reads
+as northern forever.
+
+The face re-reads both on its minute tick, so a change lands within a minute with no restart, and so does
+the date: midnight rolls the plate over instead of waiting for the next launch.
 
 `WoodlandXmas.iq` is the store-style bundle of the same build. Released images contain no signing key and no
-fixture values: `DevData.PREVIEW` must be `false`, and CI refuses to tag one that is not.
+fixture values: `DevData.PREVIEW`, `PROBE`, `CYCLE_BG`, `MEMPROBE` must be `false` and `SEASON`/`EVENT` must
+be `-1`; `tools/make.py build --release` and `tools/release.py` refuse otherwise (a build with `EVENT = 2`
+compiles Easter into the binary and the date is never asked again).
 
 ## Building and checking it
 
@@ -282,7 +295,7 @@ python tools/make.py build            # simulator build -> ciq/out/WoodlandXmas.
 python tools/capture_face.py --push   # build, push to the simulator, capture 1:1
 python tools/sweep_values.py          # min / mid / max of every reading, one sheet
 python gen/row_bottoms.py --capture out/face.png   # baseline gate: 12 runs against the design
-python tools/make.py build --release  # release/WoodlandXmas.prg + .iq (refuses while PREVIEW is true)
+python tools/make.py build --release  # release/WoodlandXmas.prg + .iq (refuses any DevData fixture)
 python tools/release.py --version v1.0.0
 ```
 

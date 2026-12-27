@@ -30,8 +30,8 @@ class XmasView extends WatchUi.WatchFace {
     hidden var mEnvelope;
     hidden var mArcBase;
     hidden var _v as Lang.Dictionary or Null;
-    hidden var _pin = -1;      // the plate the wearer pinned, -1 = none
     hidden var _auto = 0;      // the plate the DATE asks for
+    hidden var _shown = -1;    // the plate whose bitmap is loaded right now
     hidden var _lastMin = -1;
     hidden var mCapLit;
     hidden var mCapOff;
@@ -40,13 +40,7 @@ class XmasView extends WatchUi.WatchFace {
         WatchFace.initialize();
         // ONE plate is loaded, not seven: the resource compiler packs all of them into the .prg, and only
         // today's costs memory (measured: 80,176 B with one resident, 82,440 B with four).
-        var now = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
-        var y = DevData.PREVIEW ? DevData.YEAR : now.year;
-        var mo = DevData.PREVIEW ? DevData.MONTH : now.month;
-        var da = DevData.PREVIEW ? DevData.DAY : now.day;
-        _pin = XOverride.pinned();
-        _auto = autoPlate(XEvent.current(y, mo, da), XSeason.current(mo));
-        mPlate = WatchUi.loadResource(plateFor(_pin >= 0 ? _pin : _auto));
+        repick();
         mEnvelope = WatchUi.loadResource(Rez.Drawables.XmasEnvelope);
         mCapLit = new [5]; mCapOff = new [5];
         mArcBase = WatchUi.loadResource(XAccents.ARC_BASE);
@@ -64,10 +58,8 @@ class XmasView extends WatchUi.WatchFace {
         mBatt = {};
     }
 
-    //! Plate indices in cycle order. The number is what a pin stores, so the order is stable on purpose:
-    //! appending is safe, reordering is not.
-    hidden const P_COUNT = 9;
-
+    //! Plate indices. The Plate setting stores the index + 1 (see settings.xml), so the order is stable on
+    //! purpose: appending is safe, reordering is not.
     function plateFor(index as Lang.Number) {
         if (index == 1) { return Rez.Drawables.XmasPlateSpring; }
         if (index == 2) { return Rez.Drawables.XmasPlateAutumn; }
@@ -81,6 +73,9 @@ class XmasView extends WatchUi.WatchFace {
     }
 
     //! The index the DATE chooses. A dated plate beats the season; a December in summer is the south.
+    //! Summer has no dated event, and its plate is 7 - the eucalyptus/red-gum art drawn for a hot December,
+    //! which is a summer plate wherever it is worn. (The old fallback here returned 0, the holly plate, so
+    //! every day of a southern summer outside the Christmas window wore a snowy winter scene.)
     function autoPlate(event as Lang.Number, season as Lang.Number) as Lang.Number {
         if (event == XEvent.CHRISTMAS) { return (season == XSeason.SUMMER) ? 7 : 4; }
         if (event == XEvent.NEWYEAR) { return (season == XSeason.SUMMER) ? 8 : 5; }
@@ -88,20 +83,29 @@ class XmasView extends WatchUi.WatchFace {
         if (season == XSeason.SPRING) { return 1; }
         if (season == XSeason.AUTUMN) { return 2; }
         if (season == XSeason.WINTER) { return 3; }
-        return 0;
+        return 7;               // SUMMER
     }
 
-    //! Touch the face: pin the next plate for seven days. Called by the input delegate.
-    function cycle() as Void {
-        _pin = XOverride.next(_pin >= 0 ? _pin : _auto, P_COUNT);
-        XOverride.pin(_pin);
-        mPlate = WatchUi.loadResource(plateFor(_pin >= 0 ? _pin : _auto));
-        WatchUi.requestUpdate();
+    //! Choose the plate for right now and load it if it changed: the Plate setting if the wearer picked
+    //! one, otherwise the date's own. Called at startup and on every minute tick, so a face left on the
+    //! wrist rolls over at midnight and picks up a settings change with no restart.
+    function repick() as Void {
+        var now = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
+        var y = DevData.PREVIEW ? DevData.YEAR : now.year;
+        var mo = DevData.PREVIEW ? DevData.MONTH : now.month;
+        var da = DevData.PREVIEW ? DevData.DAY : now.day;
+        _auto = autoPlate(XEvent.current(y, mo, da), XSeason.current(mo));
+        var forced = XSettings.plateIndex();
+        var want = (forced >= 0) ? forced : _auto;
+        if (want != _shown) {
+            _shown = want;
+            mPlate = WatchUi.loadResource(plateFor(want));
+        }
     }
 
     //! Which plate is worn right now, for the probe and for a test that has no eyes.
     function plateIndex() as Lang.Number {
-        return _pin >= 0 ? _pin : _auto;
+        return _shown;
     }
 
     //! One atlas glyph, loaded once. `cache` is the empty dictionary for that atlas, `table` its
@@ -249,13 +253,9 @@ class XmasView extends WatchUi.WatchFace {
     function values() as Lang.Dictionary {
         var m = System.getClockTime().min;
         if (_v == null || m != _lastMin) {
-            // A pin expires on its own after seven days. Re-reading it on the minute tick means a face that
-            // is never taken off the wrist still goes back to the date's plate on day eight.
-            var p = XOverride.pinned();
-            if (p != _pin) {
-                _pin = p;
-                mPlate = WatchUi.loadResource(plateFor(_pin >= 0 ? _pin : _auto));
-            }
+            // The plate is re-derived on the minute tick: the date rolls over at midnight, and a settings
+            // change - chosen on the watch or pushed from the phone - arrives without a restart.
+            repick();
             _v = XData.read();
             _lastMin = m;
         }
