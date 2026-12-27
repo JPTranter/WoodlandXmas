@@ -338,7 +338,9 @@ def main():
 
     b = sub.add_parser("build", help="build the face")
     b.add_argument("--device", default=DEVICE_SIM)
-    b.add_argument("--release", action="store_true", help="write into release/ (refuses any DevData fixture)")
+    b.add_argument(
+        "--release", action="store_true", help="write into release/ (refuses any DevData fixture)"
+    )
     b.set_defaults(fn=cmd_build)
 
     s = sub.add_parser("sim", help="build, push to the simulator, capture")
